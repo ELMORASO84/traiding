@@ -141,6 +141,9 @@ nav .in{max-width:680px;margin:0 auto;display:grid;grid-template-columns:repeat(
 nav button{font:inherit;background:none;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent;display:grid;justify-items:center;gap:2px;text-decoration:none;color:var(--soft);font-size:11px;font-weight:600;padding:6px 0;border-radius:12px;min-height:52px}
 nav button svg{width:22px;height:22px}
 code#linkApp{display:inline-block;margin-top:6px;word-break:break-all;font-size:12px;background:var(--infof);padding:4px 8px;border-radius:8px;user-select:all;-webkit-user-select:all}
+.instalarYa{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:60px;margin:0 0 14px;border:0;border-radius:16px;background:linear-gradient(135deg,var(--gold2),var(--gold));color:var(--navy);font:800 18px Manrope,Inter,sans-serif;box-shadow:0 10px 24px rgba(212,167,44,.35);cursor:pointer}
+.instalarYa[hidden]{display:none}
+#ayudaInstalar{margin:-4px 0 14px}
 .instalarBtn{display:flex;gap:8px;align-items:center;flex-wrap:wrap;width:100%;text-align:left;font:inherit;color:inherit;border:1px solid var(--gold);cursor:pointer}
 .pasos li{margin-bottom:8px}
 nav button.on{color:var(--blue);background:var(--infof)}
@@ -159,10 +162,11 @@ nav button.on{color:var(--blue);background:var(--infof)}
 </header>
 
 <main>
+  <button type="button" class="instalarYa" id="instalarYa" hidden>📲 Instalar en el celular</button>
+  <div id="ayudaInstalar" class="card" hidden></div>
   <div id="estado"><div class="card loading"><div class="spin"></div>Leyendo tu hoja de Google…</div></div>
 
   <section class="view" id="v-inicio">
-    <button type="button" class="card instalarBtn" id="irInstalar">📲 <b>Instalar en tu celular</b> <span class="soft">Ver cómo →</span></button>
     <div class="stage"><div class="hero3d" id="hero"></div></div>
     <div class="two">
       <div class="card">
@@ -209,12 +213,10 @@ nav button.on{color:var(--blue);background:var(--infof)}
     <div class="card install"><h2>📲 Instalar en tu celular</h2>
       <p id="instOk" class="soft" hidden>✅ Ya la estás usando como app instalada.</p>
       <div id="instBox">
-        <p><button type="button" class="chip" id="btnInstalar" hidden>Instalar app</button></p>
-        <ol class="list pasos">
-          <li>En <b>Chrome</b>, toca los tres puntos <b>⋮</b> arriba a la derecha.</li>
-          <li>Toca <b>"Instalar app"</b> (o "Agregar a pantalla de inicio") y luego <b>Instalar</b>.</li>
-        </ol>
-        <p class="soft">Te queda un ícono en tu pantalla. Cada mejora llega sola.</p>
+        <p class="soft" id="instTxtCel">Toca el botón dorado <b>📲 Instalar en el celular</b> de arriba. Te queda un ícono en tu pantalla y cada mejora llega sola.</p>
+        <p class="soft" id="instTxtPc">¿Estás en el computador? Toca este botón y abre en tu celular el correo que te llega: la app se abre conectada y lista para instalar.</p>
+        <p><button type="button" class="chip" id="enviarCel">📧 Enviar enlace a mi celular</button></p>
+        <p class="soft" id="enviarMsg"></p>
       </div>
     </div>
     <div class="card"><h2>Registro de auditoría</h2><p class="soft">Cada análisis queda guardado con una huella digital. Si alguien edita el registro, se nota.</p><div id="log"></div></div>
@@ -408,7 +410,7 @@ function mostrarConectar(){
   const btn=el('button',{type:'button',cls:'chip',text:'Conectar'});const msg=el('p',{cls:'soft'});
   btn.onclick=()=>{const c=conexionDesdeTexto(inp.value);if(!c){msg.textContent='Ese enlace no sirve. Debe ser el que te dio el botón "Abrir mi app" o el de tu correo.';return;}localStorage.setItem(CLAVE_CONEXION,JSON.stringify(c));cargar();};
   $('estado').replaceChildren(el('section',{cls:'card'},[el('h3',{text:'🔌 Conecta tu hoja (una sola vez)'}),
-    el('p',{text:'Esta app todavía no sabe dónde están tus datos. Abre el enlace de tu app web de Google (el que termina en /exec) y toca "Abrir mi app". Queda conectada solo en este celular.'}),
+    el('p',{text:'Busca en tu correo, aquí en el celular, el mensaje "Abre este correo en tu celular: conecta e instala Mi Cartera" y toca su botón. La app se abre conectada y queda así solo en este aparato.'}),el('p',{cls:'soft',text:'¿No tienes ese correo? En el computador, abre la app y en la pestaña Más toca "Enviar enlace a mi celular". También llega en el resumen de las 7 a. m.'}),
     el('p',{cls:'soft',text:'Si ya tienes el enlace de conexión copiado, pégalo aquí:'}),inp,btn,msg]));}
 function mostrarError(msg){$('estado').replaceChildren(el('section',{cls:'card err'},[el('h3',{text:'No pude leer tu hoja'}),el('p',{text:msg})]));}
 function textoError(e){const c=e&&e.code;
@@ -505,11 +507,26 @@ function simular(){
 }
 $('sim').addEventListener('click',simular);
 $('upd').addEventListener('click',cargar);
-$('irInstalar').addEventListener('click',()=>irA('mas'));
 let avisoInstalar=null;
-addEventListener('beforeinstallprompt',e=>{e.preventDefault();avisoInstalar=e;$('btnInstalar').hidden=false;});
-$('btnInstalar').addEventListener('click',async()=>{if(!avisoInstalar)return;avisoInstalar.prompt();try{await avisoInstalar.userChoice;}catch(e){}avisoInstalar=null;$('btnInstalar').hidden=true;});
-if(matchMedia('(display-mode: standalone)').matches||navigator.standalone){$('instOk').hidden=false;$('instBox').hidden=true;$('irInstalar').hidden=true;}
+const esCel=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent),esIOS=/iPhone|iPad|iPod/i.test(navigator.userAgent);
+const instalada=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+function ayuda(html){const a=$('ayudaInstalar');a.innerHTML=html;a.hidden=false;}
+function refrescarInstalar(){$('instalarYa').hidden=instalada()||!(esCel||avisoInstalar);
+  $('instOk').hidden=!instalada();$('instBox').hidden=instalada();$('instTxtCel').hidden=!esCel;$('instTxtPc').hidden=esCel;}
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();avisoInstalar=e;$('ayudaInstalar').hidden=true;refrescarInstalar();});
+addEventListener('appinstalled',()=>{avisoInstalar=null;ayuda('<h3>✅ ¡Instalada!</h3><p>Busca el ícono <b>Mi Cartera</b> en tu pantalla de inicio.</p>');$('instalarYa').hidden=true;});
+$('instalarYa').addEventListener('click',async()=>{
+  if(avisoInstalar){const ev=avisoInstalar;avisoInstalar=null;ev.prompt();try{await ev.userChoice;}catch(e){}refrescarInstalar();return;}
+  if(esIOS)ayuda('<h3>En iPhone</h3><p>Toca el botón <b>Compartir</b> (cuadro con flecha) y luego <b>"Agregar a pantalla de inicio"</b>.</p>');
+  else ayuda('<h3>Un paso más</h3><p>Chrome aún está preparando la instalación. Toca los tres puntos <b>⋮</b> arriba a la derecha y elige <b>"Instalar app"</b> (o "Agregar a pantalla de inicio").</p><p class="soft">Si no aparece, deja la app abierta unos segundos y vuelve a tocar el botón dorado.</p>');
+});
+$('enviarCel').addEventListener('click',async()=>{const m=$('enviarMsg'),b=$('enviarCel');
+  if(!leerConexion()){m.textContent='Primero conecta tu hoja en este aparato.';return;}
+  b.disabled=true;m.textContent='Enviando…';
+  try{await api({a:'enviarEnlace'});m.textContent='✅ Listo. Abre en tu celular el correo "Abre este correo en tu celular" y toca el botón.';}
+  catch(e){m.textContent=textoError(e);}
+  finally{b.disabled=false;}});
+refrescarInstalar();
 $('desconectar').addEventListener('click',()=>{localStorage.removeItem(CLAVE_CONEXION);mostrarConectar();irA('inicio');});
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 
