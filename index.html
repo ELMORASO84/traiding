@@ -38,11 +38,11 @@ a{color:var(--blue)}
 .tick .ch{grid-column:1 / span 2;font-size:13px;font-weight:700}
 .u{color:#4fe3cf}.d{color:#ff8a91}
 @keyframes tape{from{transform:translateX(0)}to{transform:translateX(-50%)}}
-.hero-bg{background:linear-gradient(135deg,var(--navy),var(--navy2) 70%,#1b4a8a);height:70px;margin-bottom:-60px}
+.hero-bg{height:14px}
 main{max-width:980px;margin:0 auto;padding:0 14px;position:relative}
 .view{display:none}.view.on{display:block;animation:in .35s ease}
 @keyframes in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-.vt{color:#0f2547;margin:6px 0 14px;font-size:22px}
+.vt{color:var(--ink);margin:6px 0 14px;font-size:22px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin:0 0 14px;box-shadow:0 1px 2px rgba(10,25,48,.06),0 8px 24px rgba(10,25,48,.06)}
 .card h2 .ic{margin-right:6px}
 /* Tarjeta principal */
@@ -86,6 +86,30 @@ svg.ch{width:100%;display:block;touch-action:pan-y;overflow:visible}
 .sw{width:12px;height:12px;border-radius:4px;display:inline-block}
 .vacio{text-align:center;padding:18px 8px;color:var(--soft)}
 .vacio b{display:block;color:var(--ink);font-size:17px;margin-bottom:4px}
+/* Comparador de ETF */
+.comp-h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:4px 0 8px}
+.comp-h h3{font-size:15px}
+.comp-h button{border:0;background:none;color:var(--blue);font:600 14px Inter,sans-serif;min-height:40px;padding:0 4px;cursor:pointer}
+.chip.sel{display:inline-flex;align-items:center;gap:6px;font-size:13px;padding:8px 11px}
+.chip.sel .sw{opacity:.35}
+.chip.sel[aria-pressed=true]{border-color:var(--ink);background:var(--infof);color:var(--ink)}
+.chip.sel[aria-pressed=true] .sw{opacity:1}
+.rank{margin-top:12px}
+.rank .f{display:grid;grid-template-columns:14px minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--line);font-size:14px}
+.rank .f b{font:800 16px Manrope,sans-serif;white-space:nowrap}
+.expl{background:var(--bg);border-radius:14px;padding:14px;margin-top:12px}
+.expl h3{font-size:16px;margin-bottom:6px}
+.expl p{margin:0 0 8px;font-size:15px;line-height:1.5}
+.expl p:last-child{margin-bottom:0}
+.ver{font:600 12px Inter,sans-serif;color:#b9c7e6}
+.nuevaV{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.nuevaV[hidden]{display:none}
+@media (max-width:480px){
+.hero-k,.kpis{grid-template-columns:minmax(0,1fr);gap:8px}
+.hero-k div,.kpi{display:flex;flex-direction:row-reverse;align-items:center;justify-content:space-between;gap:10px}
+.kpi{flex-direction:row}
+.hero-k b,.kpi b{white-space:nowrap}
+.hero-k span,.kpi span{font-size:13px}}
 /* Barras comparativas */
 .vs{margin:12px 0}
 .vs .row{display:flex;justify-content:space-between;font-weight:700;font-size:14px}
@@ -125,9 +149,9 @@ svg.ch{width:100%;display:block;touch-action:pan-y;overflow:visible}
 .nota{font-size:13px;color:var(--soft);background:var(--bg);border-radius:12px;padding:10px 12px;margin-top:8px}
 /* Plan y simulador */
 .plan-top{display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:center}
-.donut{width:120px;height:120px;border-radius:50%;position:relative;flex:0 0 auto}
-.donut::after{content:"";position:absolute;inset:22%;border-radius:50%;background:var(--card)}
-.donut b{position:absolute;inset:0;display:grid;place-items:center;z-index:1;font:800 14px Manrope,sans-serif;text-align:center;line-height:1.1}
+.donut{width:136px;height:136px;border-radius:50%;position:relative;flex:0 0 auto}
+.donut::after{content:"";position:absolute;inset:14%;border-radius:50%;background:var(--card)}
+.donut b{position:absolute;inset:0;display:grid;place-items:center;z-index:1;font:800 14px Manrope,sans-serif;text-align:center;line-height:1.1;white-space:nowrap}
 .paso{display:grid;grid-template-columns:40px 1fr;gap:12px;padding:14px 0;border-top:1px solid var(--line)}
 .paso .n{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font:800 16px Manrope,sans-serif;color:#fff}
 .paso h3{font-size:16px}
@@ -173,11 +197,17 @@ details summary{cursor:pointer;font-weight:600;padding:8px 0;min-height:44px;dis
 .burbuja{background:var(--infof);border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.45;margin:6px 0 2px;position:relative}
 .burbuja::before{content:"";position:absolute;top:-6px;right:12px;border:6px solid transparent;border-top:0;border-bottom-color:var(--infof)}
 .burbuja em{display:block;font-style:normal;color:var(--soft);margin-top:4px}
-.pref{position:relative}
-.pref span{position:absolute;left:14px;top:50%;transform:translateY(-38%);color:var(--soft);font-weight:600;pointer-events:none}
-.pref input{padding-left:34px}
-.suf input{padding-right:40px}
-.suf span{left:auto;right:14px}
+/* Signo y valor van en la misma caja y en la misma línea, sin importar el largo del signo */
+.pref{display:flex;align-items:center;gap:8px;min-height:50px;padding:0 14px;margin:6px 0 4px;border:1.5px solid var(--line);border-radius:14px;background:var(--bg)}
+.pref span{flex:0 0 auto;color:var(--soft);font-weight:600;white-space:nowrap}
+.pref input{flex:1 1 auto;width:auto;min-height:47px;margin:0;padding:0;border:0;border-radius:0;background:transparent}
+.pref input:focus,.pref input:focus-visible{outline:none;box-shadow:none}
+.pref:focus-within{border-color:var(--gold);box-shadow:0 0 0 3px color-mix(in srgb,var(--gold) 30%,transparent)}
+.suf span{order:2}
+.enpesos{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;padding:8px 14px;margin:6px 0 4px;border-radius:14px;background:var(--infof);font-size:14px}
+.enpesos span{color:var(--soft);font-weight:600}
+.enpesos b{font:800 16px Manrope,sans-serif;white-space:nowrap}
+.tasa{font-size:13px;color:var(--soft);margin:8px 0 0}
 .calc{font-size:13px;color:var(--soft);margin-top:2px}
 .calc.malo{color:var(--down);font-weight:600}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0 4px}
@@ -193,7 +223,8 @@ details summary{cursor:pointer;font-weight:600;padding:8px 0;min-height:44px;dis
 .quitar{border:0;background:none;color:var(--down);font-weight:600;cursor:pointer;min-height:40px}
 .sum{font-weight:700;margin-top:10px}.sum.bad{color:var(--down)}.sum.good{color:var(--up)}
 .aviso-g{border-radius:12px;padding:10px 12px;background:var(--badf);color:var(--down);font-weight:600;font-size:14px;margin-top:10px}
-.savebar{position:sticky;bottom:calc(76px + env(safe-area-inset-bottom));z-index:5;margin-top:10px}
+.savebar{position:sticky;bottom:calc(65px + env(safe-area-inset-bottom));z-index:5;margin:10px 0 0;padding:10px 0;background:var(--bg)}
+.savebar button.main:disabled{opacity:1;background:var(--line);color:var(--soft);box-shadow:none}
 /* Glosario */
 .gl{border-top:1px solid var(--line);padding:12px 0}
 .gl h3{display:flex;gap:8px;align-items:center}
@@ -216,7 +247,7 @@ nav button.on{color:var(--blue);background:var(--infof)}
 <body>
 <div class="topbar">
   <div class="top">
-    <div class="brand"><div class="logo" aria-hidden="true">M</div>Mi Cartera</div>
+    <div class="brand"><div class="logo" aria-hidden="true">M</div><span>Mi Cartera <span class="ver" id="verTop"></span></span></div>
     <button class="ghost" id="upd" style="background:rgba(255,255,255,.1);color:#fff;border-color:rgba(255,255,255,.25)">↻ Actualizar</button>
   </div>
   <div class="tape" aria-label="Cotizaciones del mercado"><div class="tape-in" id="tape"><span class="tick"><b>Cargando mercado…</b></span></div></div>
@@ -226,6 +257,7 @@ nav button.on{color:var(--blue);background:var(--infof)}
 <main>
   <button type="button" class="instalarYa" id="instalarYa" hidden>📲 Instalar en el celular</button>
   <div id="ayudaInstalar" class="card" hidden></div>
+  <div id="nuevaV" class="card nuevaV" role="status" hidden></div>
   <div id="estado"><div class="card loading"><div class="spin"></div>Leyendo tu hoja de Google…</div></div>
 
   <section class="view" id="v-inicio">
@@ -247,10 +279,13 @@ nav button.on{color:var(--blue);background:var(--infof)}
     </div>
     <div class="card">
       <h2><span class="ic">🏁</span>¿Quién ha ganado más?</h2>
-      <p class="soft">Cuánto ha subido o bajado cada uno desde el inicio del periodo. Todos arrancan en 0 % para compararlos parejo.</p>
+      <p class="soft">Elige los ETF que quieres comparar. Todos arrancan en 0 % el mismo día.</p>
+      <div class="comp-h"><h3>ETF en el gráfico</h3><button type="button" id="compMios">Volver a los sugeridos</button></div>
+      <div class="chips" id="chipsComp"></div>
       <div class="per" id="perComp"></div>
       <div class="chartbox" id="cbComp"></div>
-      <div class="leg" id="legComp"></div>
+      <div class="rank" id="legComp"></div>
+      <div class="expl" id="explComp"></div>
     </div>
     <div class="card"><h2><span class="ic">📰</span>Noticias para tener en cuenta</h2><p class="soft">Titulares de medios reconocidos, vía Google Noticias. Son contexto: cuando una noticia sale, el precio casi siempre ya la refleja.</p><div id="news"></div></div>
   </section>
@@ -264,7 +299,7 @@ nav button.on{color:var(--blue);background:var(--infof)}
     <div class="card">
       <h2><span class="ic">🧮</span>¿Cuánto quieres invertir?</h2>
       <p class="soft">Mueve la barra o escribe el monto. Te muestro cómo lo repartiría la app. Es solo una prueba: no se guarda ni se compra nada.</p>
-      <div class="monto-g" id="montoG">$ 200.000</div>
+      <div class="monto-g" id="montoG">$&nbsp;200.000</div>
       <input type="range" id="slider" min="50000" max="5000000" step="50000" value="200000" aria-label="Monto a simular">
       <div class="scrollx" id="quick"></div>
       <div class="pref"><span>$</span><input id="monto" type="text" inputmode="numeric" placeholder="200.000" autocomplete="off" aria-label="Monto en pesos"></div>
@@ -274,7 +309,7 @@ nav button.on{color:var(--blue);background:var(--infof)}
 
   <section class="view" id="v-ajustes">
     <h2 class="vt">Ajustes</h2>
-    <p class="soft" style="color:#dfe8ff;margin:-8px 0 14px">Toca <b>i</b> junto a cada campo para ver qué significa, con un ejemplo. Lo que cambies se guarda en tu hoja de Google.</p>
+    <p class="soft" style="margin:-8px 0 14px">Toca <b>i</b> junto a cada campo para ver qué significa, con un ejemplo. Lo que cambies se guarda en tu hoja de Google.</p>
     <div id="formParams"></div>
     <div class="card">
       <div class="sec-h"><div class="ico">📦</div><div><h2 style="margin:0">Mis inversiones</h2><p class="soft">Lo que ya compraste y cómo quieres repartir tu dinero.</p></div></div>
@@ -298,6 +333,9 @@ nav button.on{color:var(--blue);background:var(--infof)}
 
   <section class="view" id="v-mas">
     <h2 class="vt">Más</h2>
+    <div class="card"><h2>🏷️ Versión de la app</h2><p><b id="verMas"></b> <span class="soft" id="verEstado"></span></p>
+      <h3 style="font-size:15px">Qué trae esta versión</h3><ul class="list" id="verCambios"></ul>
+      <p><button type="button" class="chip" id="verBuscar">Buscar actualización</button></p></div>
     <div class="card install"><h2>📲 Instalar en tu celular</h2>
       <p id="instOk" class="soft" hidden>✅ Ya la estás usando como app instalada.</p>
       <div id="instBox">
@@ -347,7 +385,9 @@ async function guardarEnHoja(d){if(modo()==='google')return MiGoogle.guardar(d);
 
 /* ================= Utilidades ================= */
 const $=i=>document.getElementById(i);
-function el(tag,attrs,kids){const n=document.createElement(tag);for(const k in attrs||{}){if(k==='text')n.textContent=attrs[k];else if(k==='cls')n.className=attrs[k];else if(k==='style')n.setAttribute('style',attrs[k]);else if(k==='html')n.innerHTML=attrs[k];else n.setAttribute(k,attrs[k]);}(kids||[]).forEach(c=>{if(c!=null&&c!==false)n.append(c)});return n;}
+/* Une el signo con su valor ("$ 3.428", "US$ 715", "12 %", "− 5") para que nunca queden en renglones distintos */
+const pegar=t=>String(t).replace(/(\$|[▲▼≈]) (?=[\d$U-])/g,'$1\u00a0').replace(/(\d) (?=%)/g,'$1\u00a0');
+function el(tag,attrs,kids){const n=document.createElement(tag);for(const k in attrs||{}){if(k==='text')n.textContent=pegar(attrs[k]);else if(k==='cls')n.className=attrs[k];else if(k==='style')n.setAttribute('style',attrs[k]);else if(k==='html')n.innerHTML=attrs[k];else n.setAttribute(k,attrs[k]);}(kids||[]).forEach(c=>{if(c!=null&&c!==false)n.append(typeof c==='string'?pegar(c):c)});return n;}
 function num(v){if(v==null)return NaN;let s=String(v).trim();if(!s||s[0]==='#'||/^N\/D$/i.test(s))return NaN;const pct=s.endsWith('%');s=s.replace(/[$%\s\u00a0]|US/g,'').replace(/\./g,'').replace(',','.');const x=Number(s);return pct?x/100:x;}
 function hoy(){return new Intl.DateTimeFormat('en-CA',{timeZone:'America/Bogota',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());}
 const N=(x,d)=>formatoNum(x,d===undefined?2:d);
@@ -357,9 +397,12 @@ const fechaCorta=t=>{const d=new Date(t);return d.getUTCDate()+' '+MESES[d.getUT
 function fechaISO(t){const d=new Date(t);return d.getUTCFullYear()+'-'+String(d.getUTCMonth()+1).padStart(2,'0')+'-'+String(d.getUTCDate()).padStart(2,'0');}
 const corto=s=>String(s).split(':').pop();
 const COLORES=['#2453d6','#d4a72c','#0e9f8e','#9b5de5','#e76f51','#14a3c7','#c2417a','#6a994e','#ff8c42','#5c6bc0'];
-const NOMBRES_ETF={QQQM:'Nasdaq 100 (versión económica)',QQQ:'Nasdaq 100',ICOLCAP:'Empresas grandes de Colombia',VOO:'S&P 500 (Vanguard)',SPY:'S&P 500',IVV:'S&P 500 (iShares)',VTI:'Todo el mercado de EE. UU.',VT:'Acciones de todo el mundo',VXUS:'Acciones fuera de EE. UU.',GLD:'Oro',IAU:'Oro (iShares)',SCHD:'Empresas que pagan dividendos',DIA:'Dow Jones',IWM:'Empresas pequeñas de EE. UU.',VUG:'Empresas de crecimiento',VNQ:'Inmobiliario EE. UU.',BND:'Bonos de EE. UU.',EFA:'Países desarrollados',EEM:'Países emergentes'};
+const NOMBRES_ETF={QQQM:'Nasdaq 100 (versión económica)',QQQ:'Nasdaq 100',ICOLCAP:'Empresas grandes de Colombia',VOO:'S&P 500 (Vanguard)',SPY:'S&P 500',IVV:'S&P 500 (iShares)',VTI:'Todo el mercado de EE. UU.',VT:'Acciones de todo el mundo',VXUS:'Acciones fuera de EE. UU.',GLD:'Oro',GXG:'Empresas de Colombia (GXG)',IAU:'Oro (iShares)',SCHD:'Empresas que pagan dividendos',DIA:'Dow Jones',IWM:'Empresas pequeñas de EE. UU.',VUG:'Empresas de crecimiento',VNQ:'Inmobiliario EE. UU.',BND:'Bonos de EE. UU.',EFA:'Países desarrollados',EEM:'Países emergentes'};
 const nombreDe=s=>NOMBRES_ETF[corto(s)]||corto(s);
 const MON=a=>a.moneda==='USD'?'US$ ':'$ ';
+/* Precio en su moneda y, si es en dólares, también en pesos */
+const enPesos=(v,mon,tasa)=>mon==='USD'&&v>0&&tasa>0?formatoCOP(v*tasa):'';
+const conPesos=(v,a,tasa)=>{const p=enPesos(v,a.moneda,tasa);return MON(a)+N(v)+(p?' (≈ '+p+')':'');};
 const NOMBRE={MANTENER:'Mantener',REVISAR_APORTE:'Revisar: aportar aquí',REVISAR_RECORTE:'Revisar: pesa mucho',BLOQUEADO_LIQUIDEZ:'Compras en pausa',ERROR_DATOS:'Sin datos confiables'};
 /* Número con puntos de miles mientras escribes: 1.234.567,89 */
 function formatearTexto(t,dec){t=String(t).replace(/[^\d,]/g,'');const i=t.indexOf(',');let ent=i<0?t:t.slice(0,i),fr=i<0?null:t.slice(i+1).replace(/,/g,'');
@@ -378,7 +421,7 @@ $('nav').replaceChildren(...VISTAS.map(([id,t,d])=>{const a=el('button',{type:'b
 function irA(v){if(!VISTAS.some(x=>x[0]===v))v='inicio';vistaActual=v;$('estado').hidden=v!=='inicio';VISTAS.forEach(([id])=>{$('v-'+id).classList.toggle('on',id===v);$('n-'+id).classList.toggle('on',id===v);});redibujar();try{window.scrollTo(0,0);}catch(e){}}
 
 /* ================= Lectura de la hoja ================= */
-let ultimo=null,resUlt=null,series={},mercado=[],symSel=null,dias=180,diasComp=180,appsCat=[],crudo=null;
+let ultimo=null,resUlt=null,series={},mercado=[],symSel=null,dias=180,diasComp=(()=>{try{return Number(localStorage.getItem('miCartera.compararDias.v1'))||180;}catch(e){return 180;}})(),appsCat=[],crudo=null;
 function armarParams(filas){const p={};filas.forEach(f=>{const k=String(f[0]||'').trim();if(!(k in CLAVES_PARAMETROS))return;const i=CLAVES_PARAMETROS[k],v=f[1]==null?'':f[1];if(i==='fondoEmergencia'||i==='perfil')p[i]=String(v).trim().toUpperCase();else if(i==='correo')p[i]=String(v).trim();else p[i]=num(v);});return p;}
 function armarActivos(filas){const out=[];filas.forEach((r,i)=>{const s=String(r[0]||'').trim();if(!s)return;out.push({fila:i+2,simbolo:s,moneda:String(r[1]||'').trim().toUpperCase(),unidades:num(r[2]),precioPromedio:num(r[3]),precioManual:num(r[4]),precio:num(r[5]),fuente:String(r[6]||'').trim().toUpperCase(),wObj:num(r[9]),sma200Hoja:num(r[12]),max52Hoja:num(r[13]),vol60Hoja:num(r[15]),zHoja:num(r[16])});});return out;}
 function histDesdeLog(filasLog,activos,fecha){const ok=filasLog.filter(r=>r[3]==='OK'&&/^(DIARIA|MANUAL|INSTALACION)/.test(r[2]||'')).pop();const h={};if(!ok)return h;
@@ -388,36 +431,42 @@ function histDesdeLog(filasLog,activos,fecha){const ok=filasLog.filter(r=>r[3]==
     if(f===fecha)h[a.simbolo]=c>1?{zona:z,contador:c-1,ultimaFecha:diaHabilAnterior(fecha)}:{zona:'EN_BANDA',contador:0,ultimaFecha:null};else h[a.simbolo]={zona:z,contador:c,ultimaFecha:f};});return h;}
 function armarSeries(filas){const out={};if(!filas.length)return out;const cab=filas[0];
   for(let c=0;c<cab.length;c++){const s=String(cab[c]||'').trim();if(!s)continue;const pts=[];
-    for(let r=2;r<filas.length;r++){const row=filas[r]||[];const t=num(row[c]),v=num(row[c+1]);if(isFinite(t)&&isFinite(v)&&v>0)pts.push({t:Math.round((t-25569)*86400000/86400000)*86400000,v});}
+    for(let r=2;r<filas.length;r++){const row=filas[r]||[];const t=num(row[c]),v=num(row[c+1]);if(isFinite(t)&&isFinite(v)&&v>0)pts.push({t:Math.floor(t-25569)*86400000,v});}
     if(pts.length>1)out[s]=pts;}
   if(out['CURRENCY:USDCOP']&&!out.USDCOP)out.USDCOP=out['CURRENCY:USDCOP'];return out;}
 function valorEn(pts,t){if(!pts||!pts.length||t<pts[0].t)return NaN;let lo=0,hi=pts.length-1;while(lo<hi){const m=(lo+hi+1)>>1;if(pts[m].t<=t)lo=m;else hi=m-1;}return pts[lo].v;}
 function cambioDia(pts){if(!pts||pts.length<2)return null;return pts[pts.length-1].v/pts[pts.length-2].v-1;}
 
 /* ================= Gráficos ================= */
+const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+function e2(et,i,sep){et[i].yt=Math.min(et[i].yt,et[i+1].yt-sep);}
 function grafico(box,sets,o){o=o||{};box.replaceChildren();sets=sets.filter(s=>s.pts&&s.pts.length>1);if(!sets.length){box.append(el('p',{cls:'soft',text:o.vacio||'Sin datos para graficar.'}));return;}
-  const w=Math.max(260,box.clientWidth||600),h=o.alto||220,pl=6,pr=o.ejeDer===false?6:56,pt=10,pb=22;
+  const w=Math.max(260,box.clientWidth||600),h=o.alto||220,pl=o.nombres?48:6,pr=o.nombres?Math.min(104,w*.27):o.ejeDer===false?6:56,pt=10,pb=22;
   let t0=Infinity,t1=-Infinity,v0=Infinity,v1=-Infinity;sets.forEach(s=>s.pts.forEach(p=>{t0=Math.min(t0,p.t);t1=Math.max(t1,p.t);v0=Math.min(v0,p.v);v1=Math.max(v1,p.v);}));
   [o.meta,...(o.banda||[]),o.ref].forEach(v=>{if(isFinite(v)){v0=Math.min(v0,v);v1=Math.max(v1,v);}});
   const pad=(v1-v0)*.08||Math.abs(v1)*.05||1;v0-=pad;v1+=pad;
   const X=t=>pl+(t-t0)/(t1-t0||1)*(w-pl-pr),Y=v=>pt+(h-pt-pb)*(1-(v-v0)/(v1-v0));
   const f=o.fmt||(v=>N(v));let s='';
-  for(let k=0;k<=3;k++){const v=v0+(v1-v0)*k/3;s+='<line x1="'+pl+'" x2="'+(w-pr)+'" y1="'+Y(v)+'" y2="'+Y(v)+'" stroke="currentColor" stroke-opacity=".08"/>';if(o.ejeDer!==false)s+='<text x="'+(w-pr+6)+'" y="'+(Y(v)+4)+'" font-size="11" fill="currentColor" fill-opacity=".55">'+f(v)+'</text>';}
-  [0,.5,1].forEach(k=>{const t=t0+(t1-t0)*k;s+='<text x="'+X(t)+'" y="'+(h-4)+'" font-size="11" text-anchor="'+(k===0?'start':k===1?'end':'middle')+'" fill="currentColor" fill-opacity=".55">'+fechaCorta(t)+'</text>';});
+  for(let k=0;k<=3;k++){const v=v0+(v1-v0)*k/3;s+='<line x1="'+pl+'" x2="'+(w-pr)+'" y1="'+Y(v)+'" y2="'+Y(v)+'" stroke="currentColor" stroke-opacity=".08"/>';if(o.ejeDer!==false)s+='<text x="'+(o.nombres?pl-6:w-pr+6)+'" y="'+(Y(v)+4)+'"'+(o.nombres?' text-anchor="end"':'')+' font-size="11" fill="currentColor" fill-opacity=".55">'+f(v)+'</text>';}
+  (w-pl-pr<250?[0,1]:[0,.5,1]).forEach(k=>{const t=t0+(t1-t0)*k;s+='<text x="'+X(t)+'" y="'+(h-4)+'" font-size="11" text-anchor="'+(k===0?'start':k===1?'end':'middle')+'" fill="currentColor" fill-opacity=".55">'+fechaCorta(t)+'</text>';});
+  if(o.nombres&&v0<0&&v1>0)s+='<line x1="'+pl+'" x2="'+(w-pr)+'" y1="'+Y(0)+'" y2="'+Y(0)+'" stroke="currentColor" stroke-opacity=".45" stroke-width="1.5"/>';
   if(o.banda)s+='<rect x="'+pl+'" width="'+(w-pl-pr)+'" y="'+Y(o.banda[1])+'" height="'+Math.max(1,Y(o.banda[0])-Y(o.banda[1]))+'" fill="var(--up)" fill-opacity=".14"/>';
   if(isFinite(o.meta))s+='<line x1="'+pl+'" x2="'+(w-pr)+'" y1="'+Y(o.meta)+'" y2="'+Y(o.meta)+'" stroke="var(--up)" stroke-width="2.5"/><text x="'+(pl+4)+'" y="'+(Y(o.meta)-6)+'" font-size="12" font-weight="700" fill="var(--up)">Tu meta '+f(o.meta)+'</text>';
   if(isFinite(o.ref))s+='<line x1="'+pl+'" x2="'+(w-pr)+'" y1="'+Y(o.ref)+'" y2="'+Y(o.ref)+'" stroke="var(--gold)" stroke-width="2" stroke-dasharray="6 5"/><text x="'+(pl+4)+'" y="'+(Y(o.ref)-6)+'" font-size="12" font-weight="700" fill="var(--gold)">'+(o.refTxt||'')+'</text>';
   sets.forEach((st,i)=>{const d=st.pts.map((p,j)=>(j?'L':'M')+X(p.t).toFixed(1)+' '+Y(p.v).toFixed(1)).join('');
     if(o.area&&sets.length===1)s+='<defs><linearGradient id="ga'+i+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+st.color+'" stop-opacity=".35"/><stop offset="1" stop-color="'+st.color+'" stop-opacity="0"/></linearGradient></defs><path d="'+d+'L'+X(st.pts[st.pts.length-1].t)+' '+(h-pb)+'L'+X(st.pts[0].t)+' '+(h-pb)+'Z" fill="url(#ga'+i+')"/>';
-    s+='<path d="'+d+'" fill="none" stroke="'+st.color+'" stroke-width="'+(sets.length>1?2:2.6)+'" stroke-linejoin="round"/>';});
+    s+='<path d="'+d+'" fill="none" stroke="'+st.color+'" stroke-width="'+(sets.length>1?2:2.6)+'" stroke-linejoin="round"'+(st.guion?' stroke-dasharray="7 4"':'')+'/>';});
+  if(o.nombres){const et=sets.map(st=>{const u=st.pts[st.pts.length-1];return {st,x:X(u.t),y:Y(u.v),yt:Y(u.v)};}).sort((a,b)=>a.y-b.y);const sep=Math.min(15,(h-pt-pb)/et.length);
+    et.forEach((e,i)=>{if(i)e.yt=Math.max(e.yt,et[i-1].yt+sep);});const sobra=et[et.length-1].yt-(h-pb);if(sobra>0){et[et.length-1].yt-=sobra;for(let i=et.length-2;i>=0;i--)e2(et,i,sep);}
+    et.forEach(e=>{s+='<circle cx="'+e.x+'" cy="'+e.y+'" r="4" fill="'+e.st.color+'" stroke="var(--card)" stroke-width="2"/><line x1="'+(e.x+5)+'" y1="'+e.y+'" x2="'+(e.x+12)+'" y2="'+e.yt+'" stroke="currentColor" stroke-opacity=".3"/><text x="'+(e.x+15)+'" y="'+(e.yt+4)+'" font-size="12" font-weight="700" fill="currentColor">'+esc(e.st.corto||e.st.nombre)+'</text>';});}
   s+='<line class="cx" x1="0" x2="0" y1="'+pt+'" y2="'+(h-pb)+'" stroke="currentColor" stroke-opacity=".35" stroke-dasharray="4 4" visibility="hidden"/>';
   const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('class','ch');svg.setAttribute('viewBox','0 0 '+w+' '+h);svg.setAttribute('height',h);svg.innerHTML=s;
   const tip=el('div',{cls:'tip'});box.append(svg,tip);
   const base=sets[0].pts;
   const mover=e=>{const b=svg.getBoundingClientRect(),px=(e.clientX-b.left)*w/b.width,t=t0+(px-pl)/(w-pl-pr)*(t1-t0);let i=0;for(let j=0;j<base.length;j++)if(Math.abs(base[j].t-t)<Math.abs(base[i].t-t))i=j;
     const tt=base[i].t,xx=X(tt),cx=svg.querySelector('.cx');cx.setAttribute('x1',xx);cx.setAttribute('x2',xx);cx.setAttribute('visibility','visible');
-    tip.innerHTML='<b>'+fechaCorta(tt)+'</b><br>'+sets.map(st=>(sets.length>1?'<span style="color:'+st.color+'">●</span> '+st.nombre+': ':'')+f(valorEn(st.pts,tt))).join('<br>');
-    tip.style.opacity=1;tip.style.transform='translate('+Math.min(b.width-150,Math.max(0,xx*b.width/w-70))+'px,'+(-10)+'px)';};
+    tip.innerHTML='<b>'+fechaCorta(tt)+'</b><br>'+sets.map(st=>(sets.length>1?'<span style="color:'+st.color+'">●</span> '+esc(st.nombre)+': ':'')+pegar((o.fmtTip||f)(valorEn(st.pts,tt)))).join('<br>');
+    tip.style.opacity=1;tip.style.transform='translate('+Math.max(0,Math.min(b.width-tip.offsetWidth,xx*b.width/w-70))+'px,'+(-10)+'px)';};
   svg.onpointermove=mover;svg.onpointerdown=mover;svg.onpointerleave=()=>{tip.style.opacity=0;svg.querySelector('.cx').setAttribute('visibility','hidden');};
 }
 function recortar(pts,d){if(!pts||!pts.length)return [];const c=pts[pts.length-1].t-d*86400000;return pts.filter(p=>p.t>=c);}
@@ -491,25 +540,72 @@ function pintarInicio(res){
   const opciones=[...mercado.filter(m=>series[m.sym]).map(m=>[m.sym,m.nombre]),...act.filter(a=>series[a.simbolo]&&!mercado.some(m=>m.sym===a.simbolo)).map(a=>[a.simbolo,corto(a.simbolo)])];
   if(!symSel||!series[symSel])symSel=(opciones.find(o=>o[0]==='NYSEARCA:SPY')||opciones[0]||[])[0]||null;
   $('symChips').replaceChildren(...opciones.map(([s,n])=>{const b=el('button',{cls:'chip'+(s===symSel?' on':''),text:n});b.onclick=()=>{symSel=s;[...$('symChips').children].forEach(c=>c.classList.toggle('on',c===b));dibujarMercado();};return b;}));
-  chipsPeriodo($('per'),dias,d=>{dias=d;dibujarMercado();});chipsPeriodo($('perComp'),diasComp,d=>{diasComp=d;dibujarComp();});
+  chipsPeriodo($('per'),dias,d=>{dias=d;dibujarMercado();});chipsPeriodo($('perComp'),diasComp,d=>{diasComp=d;try{localStorage.setItem('miCartera.compararDias.v1',d);}catch(e){}dibujarComp();});
   if(res.ok){$('coins').replaceChildren(moneda3d('Tu meta',act.map(a=>({s:a.simbolo,v:a.wObj}))),moneda3d('Hoy',act.map(a=>({s:a.simbolo,v:a.wActual}))));
     if(!(res.vTotal>0))$('coins').append(el('p',{cls:'soft',text:'Cuando compres, la moneda "Hoy" mostrará tu reparto real para compararlo con tu meta.'}));}
 }
 function dibujarMercado(){const pts=recortar(series[symSel],dias);if(pts.length<2){$('cbMercado').replaceChildren(el('p',{cls:'soft',text:'Todavía no hay historial de precios.'}));return;}
   const ult=pts[pts.length-1].v,chg=ult/pts[0].v-1,cur=/^CURRENCY:|USDCOP/.test(symSel),m=mercado.find(x=>x.sym===symSel);
-  $('qPrice').textContent=(cur?'$ ':'US$ ')+N(ult,cur?0:2);$('qChg').textContent=(chg>=0?'▲ ':'▼ ')+formatoPct(Math.abs(chg),2);$('qChg').className='chg '+(chg>=0?'u':'d');
-  $('qLbl').textContent='en '+(dias>=360?'1 año':dias+' días')+' · '+(m?m.nombre:nombreDe(symSel));
-  grafico($('cbMercado'),[{nombre:symSel,color:chg>=0?'#0e9f8e':'#d93b45',pts}],{area:true,fmt:v=>N(v,cur?0:2)});}
-function dibujarComp(){const act=(resUlt&&resUlt.activos)||[];const lista=[['NYSEARCA:SPY','S&P 500'],['NASDAQ:QQQ','Nasdaq 100'],['NYSEARCA:VT','Mundo'],['NYSEARCA:GLD','Oro']];
-  act.forEach(a=>{if(series[a.simbolo]&&!lista.some(l=>l[0]===a.simbolo))lista.push([a.simbolo,corto(a.simbolo)]);});
-  const sets=lista.filter(l=>series[l[0]]).map(([s,n],i)=>{const p=recortar(series[s],diasComp);const b=p.length?p[0].v:1;return {nombre:n,color:COLORES[i%COLORES.length],pts:p.map(x=>({t:x.t,v:x.v/b-1}))};});
-  grafico($('cbComp'),sets,{fmt:v=>(v>=0?'+':'')+formatoPct(v,1),alto:230});
-  $('legComp').replaceChildren(...sets.map(s=>{const u=s.pts.length?s.pts[s.pts.length-1].v:0;return el('span',{},[el('i',{cls:'sw',style:'background:'+s.color}),s.nombre+' ',el('b',{cls:u>=0?'ok':'no',text:(u>=0?'+':'')+formatoPct(u,1)})]);}));}
+  $('qPrice').textContent=pegar((cur?'$ ':'US$ ')+N(ult,cur?0:2));$('qChg').textContent=pegar((chg>=0?'▲ ':'▼ ')+formatoPct(Math.abs(chg),2));$('qChg').className='chg '+(chg>=0?'u':'d');
+  $('qLbl').textContent=pegar('en '+(dias>=360?'1 año':dias+' días')+' · '+(m?m.nombre:nombreDe(symSel))+(cur||!resUlt.tasa?'':' · ≈ '+formatoCOP(ult*resUlt.tasa)));
+  grafico($('cbMercado'),[{nombre:symSel,color:chg>=0?'#0e9f8e':'#d93b45',pts}],{area:true,fmt:v=>N(v,cur?0:2),fmtTip:v=>(cur?'$ ':'US$ ')+N(v,cur?0:2)});}
+/* ---------- Comparador "¿Quién ha ganado más?" ---------- */
+const CLAVE_COMP='miCartera.comparar.v1';
+const PALETA=['#257de0,#338ced','#f47230,#e76624','#00b894,#00a888','#f2a600,#d28e05','#ee7fac,#e24d8b','#008a17,#0aac23','#6a4ce2,#9887ef','#ec4647,#eb6263'].map(c=>'light-dark('+c+')');
+const FIJOS=[['NYSEARCA:SPY','S&P 500'],['NASDAQ:QQQ','Nasdaq 100'],['NYSEARCA:GLD','Oro'],['NYSEARCA:VT','Todo el mundo'],['NYSEARCA:DIA','Dow Jones'],['NYSEARCA:GXG','Colombia']];
+const GEMELOS=[['SPY','VOO','IVV'],['QQQ','QQQM'],['GLD','IAU']];
+const grupoDe=s=>GEMELOS.findIndex(g=>g.includes(corto(s)));
+/* Cada ETF conserva siempre su color, aunque cambies la selección */
+function opcionesComp(){const act=((resUlt&&resUlt.activos)||[]).filter(a=>a.moneda==='USD').map(a=>a.simbolo),l=FIJOS.map(x=>x[0]);
+  [...act,...Object.keys(series)].forEach(s=>{if(!l.includes(s)&&!/USDCOP|^CURRENCY:/.test(s))l.push(s);});
+  return l.map((s,i)=>{const f=FIJOS.find(x=>x[0]===s);return {s,corto:corto(s),nombre:f?f[1]+' ('+corto(s)+')':(NOMBRES_ETF[corto(s)]?nombreDe(s)+(nombreDe(s).includes(corto(s))?'':' ('+corto(s)+')'):corto(s)),color:PALETA[i%PALETA.length],guion:i>=PALETA.length};}).filter(o=>series[o.s]);}
+function sugeridosComp(ops){const mios=((resUlt&&resUlt.activos)||[]).filter(a=>a.unidades>0).map(a=>a.simbolo),out=ops.filter(o=>mios.includes(o.s)).slice(0,3).map(o=>o.s);
+  for(const o of ops){if(out.length>=3)break;const g=grupoDe(o.s);if(!out.includes(o.s)&&!(g>=0&&out.some(s=>grupoDe(s)===g)))out.push(o.s);}return out;}
+function leerComp(ops){let g=null;try{g=JSON.parse(localStorage.getItem(CLAVE_COMP)||'null');}catch(e){}
+  const v=Array.isArray(g)?g.filter(s=>ops.some(o=>o.s===s)):[];return v.length?v:sugeridosComp(ops);}
+function guardarComp(l){try{if(l)localStorage.setItem(CLAVE_COMP,JSON.stringify(l));else localStorage.removeItem(CLAVE_COMP);}catch(e){}}
+$('compMios').onclick=()=>{guardarComp(null);dibujarComp();};
+const mayorCaida=pts=>{let mx=-Infinity,c=0;pts.forEach(p=>{mx=Math.max(mx,1+p.v);c=Math.min(c,(1+p.v)/mx-1);});return c;};
+const signo=(v,d)=>(v>0?'+':'')+formatoPct(v,d===undefined?1:d);
+function dibujarComp(){
+  const ops=opcionesComp(),sel=leerComp(ops);
+  $('chipsComp').replaceChildren(...ops.map(o=>{const on=sel.includes(o.s),b=el('button',{type:'button',cls:'chip sel','aria-pressed':String(on)},[el('i',{cls:'sw',style:'background:'+o.color}),o.nombre]);
+    b.onclick=()=>{const n=on?sel.filter(x=>x!==o.s):[...sel,o.s];if(!n.length)return;guardarComp(n);dibujarComp();};return b;}));
+  const el1=ops.filter(o=>sel.includes(o.s));
+  if(!el1.length){grafico($('cbComp'),[],{vacio:'Todavía no hay historial de precios.'});$('legComp').replaceChildren();$('explComp').replaceChildren();return;}
+  /* Todos parten del mismo día: el inicio del periodo o, si alguno es más nuevo, su primer dato */
+  const fin=Math.max(...el1.map(o=>series[o.s][series[o.s].length-1].t)),pedido=fin-diasComp*86400000;
+  const ini=Math.max(...el1.map(o=>(series[o.s].find(p=>p.t>=pedido)||{t:pedido}).t));
+  const sets=el1.map(o=>{const p=series[o.s].filter(x=>x.t>=ini),b=valorEn(series[o.s],ini);return Object.assign({},o,{pts:p.map(x=>({t:x.t,v:x.v/b-1}))});}).filter(x=>x.pts.length>1);
+  grafico($('cbComp'),sets,{fmt:v=>signo(v,0),fmtTip:v=>signo(v),alto:250,nombres:true});
+  const ord=sets.map(x=>({x,r:x.pts[x.pts.length-1].v})).sort((a,b)=>b.r-a.r);
+  $('legComp').replaceChildren(...ord.map(({x,r},i)=>el('div',{cls:'f'},[el('i',{cls:'sw',style:'background:'+x.color}),el('span',{text:(i+1)+'. '+x.nombre}),el('b',{cls:r>=0?'ok':'no',text:signo(r)})])));
+  explicarComp(ord,ini,fin);}
+function explicarComp(ord,ini,fin){
+  const caja=$('explComp');if(!ord.length){caja.replaceChildren();return;}
+  const p=t=>el('p',{text:t}),a=ord[0],z=ord[ord.length-1],fx0=valorEn(series.USDCOP,ini),fx1=valorEn(series.USDCOP,fin),fx=fx0>0&&fx1>0?fx1/fx0-1:NaN,out=[];
+  const verbo=r=>r>=0?'subió '+formatoPct(r):'bajó '+formatoPct(-r);
+  out.push(el('h3',{text:'Qué significa este gráfico'}),
+    p('Cada línea es un ETF y muestra cuánto habrías ganado o perdido, en porcentaje, desde el '+fechaCorta(ini)+'. Por encima de 0 % va ganando; por debajo, va perdiendo. La línea que termina más arriba es la que más ganó.'),
+    el('h3',{text:'Qué indica hoy',style:'margin-top:12px'}));
+  out.push(p(ord.length===1?a.x.nombre+' '+verbo(a.r)+' en este periodo. Elige otro ETF arriba para compararlo.':
+    (a.r>=0?'El que más ganó es '+a.x.nombre+': '+verbo(a.r)+'.':'Todos van perdiendo. El que menos cayó es '+a.x.nombre+': '+verbo(a.r)+'.')+' El último es '+z.x.nombre+', que '+verbo(z.r)+'. Entre los dos hay '+N((a.r-z.r)*100,1)+' puntos de diferencia.'));
+  if(isFinite(fx)){const rp=(1+a.r)*(1+fx)-1;
+    out.push(p('En tu bolsillo también cuenta el dólar, que '+verbo(fx)+' en ese tiempo. Si hubieras puesto $ 1.000.000 en '+a.x.nombre+', hoy tendrías cerca de '+formatoCOP(1e6*(1+rp))+' ('+signo(rp)+' en pesos), sin contar comisiones ni impuestos.'));}
+  const sustos=ord.map(o=>({n:o.x.nombre,c:mayorCaida(o.x.pts)})).sort((q,w)=>q.c-w.c);
+  if(sustos[0].c<-.005)out.push(p('El mayor susto lo dio '+sustos[0].n+': en su peor momento cayó '+formatoPct(-sustos[0].c)+' desde su punto más alto del periodo.'+(sustos.length>1?' El más tranquilo fue '+sustos[sustos.length-1].n+', con una caída máxima de '+formatoPct(-sustos[sustos.length-1].c)+'.':'')));
+  const gem=GEMELOS.map(g=>ord.filter(o=>g.includes(o.x.corto))).find(g=>g.length>1);
+  if(gem)out.push(p(gem.map(o=>o.x.corto).join(' y ')+' siguen lo mismo, por eso sus líneas casi se tapan. Con dejar uno basta.'));
+  if(ord.length>4)out.push(p('Con más de 4 líneas cuesta leer el gráfico. Quita algunas para verlo mejor.'));
+  out.push(p('Que uno haya ganado más no quiere decir que seguirá ganando. Úsalo para entender cómo se comporta cada ETF, no para comprar el que va de primero. Los precios no incluyen dividendos.'));
+  out.push(el('p',{cls:'soft',text:'Para comparar un ETF que no está en la lista, agrégalo en Ajustes. Puede quedar con meta 0 %.'}));
+  caja.replaceChildren(...out);}
+
 
 function pintarActivos(res){
   const p=ultimo.params,bloq=res.ok&&res.aporte.bloqueado,hc=historialCartera(res.activos||[],res.tasa);
   $('assets').replaceChildren(el('h2',{cls:'vt',text:'Tus activos'}),...(res.activos||[]).map((a,i)=>{
-    const k=[el('div',{cls:'asset-h'},[el('div',{cls:'pos-h'},[el('div',{cls:'t'},[avatar(a.simbolo,i),el('div',{},[el('h3',{text:nombreDe(a.simbolo)}),el('div',{cls:'soft',text:a.simbolo+' · '+MON(a)+N(a.precio)+(a.fuente==='MANUAL'?' (precio manual)':'')})])])]),el('span',{cls:'tag '+a.estadoFinal,text:NOMBRE[a.estadoFinal]||a.estadoFinal})])];
+    const k=[el('div',{cls:'asset-h'},[el('div',{cls:'pos-h'},[el('div',{cls:'t'},[avatar(a.simbolo,i),el('div',{},[el('h3',{text:nombreDe(a.simbolo)}),el('div',{cls:'soft',text:a.simbolo+' · '+conPesos(a.precio,a,res.tasa)+(a.fuente==='MANUAL'?' (precio manual)':'')})])])]),el('span',{cls:'tag '+a.estadoFinal,text:NOMBRE[a.estadoFinal]||a.estadoFinal})])];
     if(!res.ok)return el('section',{cls:'card'},k);
     const cb=el('div',{cls:'chartbox'});
     if(hc&&a.unidades>0&&hc.peso[a.simbolo]&&hc.peso[a.simbolo].length>1){
@@ -518,7 +614,7 @@ function pintarActivos(res){
       k.push(el('p',{cls:'soft',text:'Línea verde = tu meta. Franja verde = zona tranquila. Si la línea de color se sale de la franja varios días, la app te avisa.'}));
     }else if(series[a.simbolo]){
       k.push(el('h3',{text:'Precio en los últimos 6 meses',style:'margin-top:12px;font-size:15px'}),cb);
-      setTimeout(()=>grafico(cb,[{nombre:'Precio',color:COLORES[i%COLORES.length],pts:recortar(series[a.simbolo],180)}],{area:true,fmt:v=>N(v),alto:170,ref:a.unidades>0&&a.precioPromedio>0?a.precioPromedio:NaN,refTxt:'Tu precio de compra'}),0);
+      setTimeout(()=>grafico(cb,[{nombre:'Precio',color:COLORES[i%COLORES.length],pts:recortar(series[a.simbolo],180)}],{area:true,fmt:v=>N(v),fmtTip:v=>conPesos(v,a,res.tasa),alto:170,ref:a.unidades>0&&a.precioPromedio>0?a.precioPromedio:NaN,refTxt:'Tu precio de compra'}),0);
       if(!(a.unidades>0))k.push(el('p',{cls:'soft',text:'Cuando anotes unidades en Ajustes, aquí verás tu peso en la cartera comparado con tu meta.'}));
     }else k.push(el('div',{cls:'nota',text:/^BVC:/.test(a.simbolo)?'📉 Google no publica el historial de precios de la Bolsa de Colombia, por eso '+corto(a.simbolo)+' no tiene gráfico. El precio viene de tu hoja (precio manual de respaldo): actualízalo en Ajustes cuando cambie.':'Todavía no hay historial de precios para este activo.'}));
     const lo=clamp(a.wObj-a.tolerancia),hi=clamp(a.wObj+a.tolerancia);
@@ -532,7 +628,7 @@ function pintarActivos(res){
       bloque('Dónde se compra',dondeOperar(a.moneda,appsCat)+'. En Más puedes comparar costos.'),
       ctx.length?bloque('Para tener en cuenta (no es orden de comprar ni vender)',ctx.join(' ')):null]));
     const ind=a.indicadores;
-    k.push(el('details',{},[el('summary',{text:'Ver números del activo'}),el('div',{cls:'stats'},[stat('Valor de lo tuyo',formatoCOP(a.valorCOP)),stat('Precio promedio de 200 días',ind.sma200==null?'N/D':N(ind.sma200)),stat('Precio más alto del año',ind.max52==null?'N/D':N(ind.max52)),stat('Qué tan lejos del máximo',ind.drawdown==null?'N/D':formatoPct(ind.drawdown)),stat('Qué tanto se mueve',ind.vol60==null?'N/D':formatoPct(ind.vol60)),stat('Qué tan raro está el precio',ind.z==null?'N/D':N(ind.z)),stat('Días confirmados',a.contador+' de '+a.diasRequeridos)]),el('p',{cls:'soft',text:'¿No entiendes algún número? Búscalo en el Glosario.'})]));
+    k.push(el('details',{},[el('summary',{text:'Ver números del activo'}),el('div',{cls:'stats'},[stat('Valor de lo tuyo',formatoCOP(a.valorCOP)),stat('Precio promedio de 200 días',ind.sma200==null?'N/D':conPesos(ind.sma200,a,res.tasa)),stat('Precio más alto del año',ind.max52==null?'N/D':conPesos(ind.max52,a,res.tasa)),stat('Qué tan lejos del máximo',ind.drawdown==null?'N/D':formatoPct(ind.drawdown)),stat('Qué tanto se mueve',ind.vol60==null?'N/D':formatoPct(ind.vol60)),stat('Qué tan raro está el precio',ind.z==null?'N/D':N(ind.z)),stat('Días confirmados',a.contador+' de '+a.diasRequeridos)]),el('p',{cls:'soft',text:'¿No entiendes algún número? Búscalo en el Glosario.'})]));
     return el('section',{cls:'card'},k);}));
 }
 
@@ -551,7 +647,7 @@ function pintarPlan(res){
   const pasos=el('section',{cls:'card'},[el('h2',{text:'Paso a paso'})]);let n=0;
   compras.forEach(x=>{const i=res.activos.findIndex(a=>a.simbolo===x.simbolo),a=res.activos[i];n++;const u=unidadesAprox(a,x.montoCOP,res.tasa);
     pasos.append(el('div',{cls:'paso'},[el('div',{cls:'n',style:'background:'+COLORES[i%COLORES.length],text:String(n)}),el('div',{},[el('h3',{text:'Compra '+nombreDe(a.simbolo)+' ('+corto(a.simbolo)+')'}),el('div',{cls:'m',text:formatoCOP(x.montoCOP)}),
-      el('div',{cls:'soft',text:'Son unas '+N(u,u<1?4:2)+' unidades a '+MON(a)+N(a.precio)+'. Costo aproximado de la compra: '+formatoCOP(x.costo.total)+'.'}),el('div',{cls:'soft',text:'Dónde: '+dondeOperar(a.moneda,appsCat)+'.'})])]));});
+      el('div',{cls:'soft',text:'Son unas '+N(u,u<1?4:2)+' unidades a '+conPesos(a.precio,a,res.tasa)+' cada una. Costo aproximado de la compra: '+formatoCOP(x.costo.total)+'.'}),el('div',{cls:'soft',text:'Dónde: '+dondeOperar(a.moneda,appsCat)+'.'})])]));});
   res.aporte.excluidosPorFriccion.forEach(e=>{n++;pasos.append(el('div',{cls:'paso'},[el('div',{cls:'n',style:'background:#9aa5b8',text:String(n)}),el('div',{},[el('h3',{text:'No compres '+corto(e.simbolo)+' este mes'}),el('div',{cls:'soft',text:'Con '+formatoCOP(e.montoPropuesto)+' la comisión se llevaría el '+formatoPct(e.ratio,1)+'. Mejor juntarlo con el próximo aporte.'})])]));});
   if(res.aporte.efectivoSinInvertir>0){n++;pasos.append(el('div',{cls:'paso'},[el('div',{cls:'n',style:'background:#9aa5b8',text:String(n)}),el('div',{},[el('h3',{text:'Guarda sin invertir'}),el('div',{cls:'m',text:formatoCOP(res.aporte.efectivoSinInvertir)}),el('div',{cls:'soft',text:'Anótalo en Ajustes como "Dinero pendiente por invertir" para que se sume el próximo mes.'})])]));}
   n++;pasos.append(el('div',{cls:'paso'},[el('div',{cls:'n',style:'background:var(--up)',text:String(n)}),el('div',{},[el('h3',{text:'Anota tu compra'}),el('div',{cls:'soft',text:'Cuando compres, ve a Ajustes y escribe tus unidades y el precio que pagaste. Así la app sabe cómo vas.'})])]));
@@ -560,7 +656,7 @@ function pintarPlan(res){
 
 /* ================= Simulador ================= */
 const montoIn=$('monto'),slider=$('slider');let tSim=null;
-function fijarMonto(m,desde){m=Math.max(0,Math.round(m||0));$('montoG').textContent=formatoCOP(m);if(desde!=='input')montoIn.value=m?formatearTexto(String(m),0):'';if(desde!=='slider')slider.value=String(Math.min(5000000,Math.max(50000,m)));clearTimeout(tSim);tSim=setTimeout(()=>simular(m),120);}
+function fijarMonto(m,desde){m=Math.max(0,Math.round(m||0));$('montoG').textContent=pegar(formatoCOP(m));if(desde!=='input')montoIn.value=m?formatearTexto(String(m),0):'';if(desde!=='slider')slider.value=String(Math.min(5000000,Math.max(50000,m)));clearTimeout(tSim);tSim=setTimeout(()=>simular(m),120);}
 montoIn.addEventListener('input',()=>{montoIn.value=formatearTexto(montoIn.value,0);fijarMonto(leerTexto(montoIn.value),'input');});
 slider.addEventListener('input',()=>fijarMonto(Number(slider.value),'slider'));
 $('quick').replaceChildren(...[100000,200000,500000,1000000,2000000].map(v=>{const b=el('button',{cls:'chip',text:formatoCOP(v)});b.onclick=()=>fijarMonto(v);return b;}));
@@ -623,15 +719,16 @@ function pintarAjustes(){
   document.querySelectorAll('#v-ajustes input').forEach(i=>i.addEventListener('input',()=>marcar()));
   marcar(true);
 }
+function cajaPesos(id,t){return el('div',{cls:'enpesos'},[el('span',{text:t}),el('b',{id,text:'—'})]);}
 function tarjetaPos(fila,s,mon,u,pp,pm,w,i,nueva){
   const pre=mon==='USD'?'US$':'$';
   const calc=el('div',{cls:'calc',id:'c_'+fila});
   const q=el('button',{type:'button',cls:'quitar',text:'Quitar'});
   const card=el('div',{cls:'pos','data-fila':String(fila),'data-sim':s,'data-mon':mon,'data-nueva':nueva?'1':''},[el('div',{cls:'pos-h'},[el('div',{cls:'t'},[avatar(s,i),el('div',{},[el('h3',{text:nombreDe(s)}),el('div',{cls:'soft',text:s+' · '+(mon==='USD'?'en dólares':'en pesos')+(nueva?' · nuevo':'')})])]),q]),
-    el('div',{cls:'fgrid'},[campo('u_'+fila,AYUDA_POS.u[0],AYUDA_POS.u[1],AYUDA_POS.u[2],inputNum('u_'+fila,u,6),calc),
-      campo('pp_'+fila,AYUDA_POS.pp[0]+' ('+pre+')',AYUDA_POS.pp[1],AYUDA_POS.pp[2],inputNum('pp_'+fila,pp,2,pre)),
-      campo('pm_'+fila,AYUDA_POS.pm[0]+' ('+pre+')',AYUDA_POS.pm[1],AYUDA_POS.pm[2],inputNum('pm_'+fila,pm,2,pre)),
-      campo('w_'+fila,AYUDA_POS.w[0],AYUDA_POS.w[1],AYUDA_POS.w[2],inputNum('w_'+fila,isFinite(w)?Math.round(w*1e6)/1e4:NaN,2,null,'%'))])]);
+    el('div',{cls:'fgrid'},[campo('u_'+fila,AYUDA_POS.u[0],AYUDA_POS.u[1],AYUDA_POS.u[2],inputNum('u_'+fila,u,6),el('div',{},[cajaPesos('tot_'+fila,'Pagaste en total'),calc])),
+      campo('pp_'+fila,AYUDA_POS.pp[0],AYUDA_POS.pp[1],AYUDA_POS.pp[2],inputNum('pp_'+fila,pp,2,pre),mon==='USD'?cajaPesos('ppc_'+fila,'En pesos'):null),
+      campo('pm_'+fila,AYUDA_POS.pm[0],AYUDA_POS.pm[1],AYUDA_POS.pm[2],inputNum('pm_'+fila,pm,2,pre),mon==='USD'?cajaPesos('pmc_'+fila,'En pesos'):null),
+      campo('w_'+fila,AYUDA_POS.w[0],AYUDA_POS.w[1],AYUDA_POS.w[2],inputNum('w_'+fila,isFinite(w)?Math.round(w*1e6)/1e4:NaN,2,null,'%'))]),mon==='USD'?el('p',{cls:'tasa',id:'t_'+fila}):null]);
   q.onclick=()=>{if(!confirmarQuitar(card))return;};
   return card;}
 function confirmarQuitar(card){const f=Number(card.dataset.fila);if(card.dataset.nueva)nuevas=nuevas.filter(x=>x!==f);else quitadas.push(f);card.remove();marcar();return true;}
@@ -639,8 +736,10 @@ function tasaHoy(){return (resUlt&&resUlt.tasa)||crudo.params.usdcopUsadaHoja||c
 function marcar(inicial){
   let t=0,gasto=0;const tasa=tasaHoy();
   document.querySelectorAll('#formPos .pos').forEach(d=>{const f=d.dataset.fila;t+=valorDe('w_'+f)||0;const u=valorDe('u_'+f),pp=valorDe('pp_'+f);const c=$('c_'+f);
-    if(u>0&&pp>0){const v=u*pp*(d.dataset.mon==='USD'?tasa:1);gasto+=v;c.textContent='Pagaste aprox. '+formatoCOP(v)+(d.dataset.mon==='USD'?' (con el dólar a '+formatoCOP(tasa)+')':'');}else c.textContent=u>0?'Escribe el precio promedio para calcular cuánto pagaste.':'';});
-  const ok=Math.abs(t-100)<=0.01,sw=$('sumW');sw.textContent='Suma de tus metas: '+N(t,2)+' % '+(ok?'✅':'(debe dar 100 %)');sw.className='sum '+(ok?'good':'bad');
+    const usd=d.dataset.mon==='USD',tx=usd?tasa:1,pon=(id,v)=>{const n=$(id+f);if(n)n.textContent=v>0?pegar(formatoCOP(v)):'—';};
+    const v=u>0&&pp>0?u*pp*tx:0;gasto+=v;pon('tot_',v);pon('ppc_',pp*tx);pon('pmc_',valorDe('pm_'+f)*tx);if($('t_'+f))$('t_'+f).textContent=pegar('Pesos calculados con el dólar de hoy: '+formatoCOP(tasa)+'.');
+    c.textContent=u>0&&!(pp>0)?'Escribe el precio promedio para calcular cuánto pagaste.':'';});
+  const ok=Math.abs(t-100)<=0.01,sw=$('sumW');sw.textContent=pegar('Suma de tus metas: '+N(t,2)+' % '+(ok?'✅':'(debe dar 100 %)'));sw.className='sum '+(ok?'good':'bad');
   const ap=valorDe('p_aporteMensualCOP')||0,pend=valorDe('p_efectivoPendienteCOP')||0,disp=ap+pend;
   $('avisoGasto').replaceChildren(...(gasto>disp&&disp>0?[el('div',{cls:'aviso-g',text:'⚠️ Ojo: lo que anotaste en tus inversiones suma '+formatoCOP(gasto)+' y es más de lo que tienes para invertir ('+formatoCOP(disp)+' = aporte del mes + dinero pendiente). Revisa las unidades o el precio. Si son compras de varios meses, está bien: ignora este aviso.'})]:[]));
   $('save').disabled=!!inicial||!ok;}
@@ -809,6 +908,24 @@ const hero=$('hero');
 if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
   hero.addEventListener('pointermove',e=>{const b=hero.getBoundingClientRect(),x=(e.clientX-b.left)/b.width-.5,y=(e.clientY-b.top)/b.height-.5;hero.style.transform='rotateY('+(x*10)+'deg) rotateX('+(-y*8)+'deg)';});
   hero.addEventListener('pointerleave',()=>{hero.style.transform='rotateX(4deg)';});hero.style.transform='rotateX(4deg)';}
+
+/* ================= Versión =================
+   Al publicar: cambiar VERSION_APP, version.json y CACHE en sw.js a la vez. */
+const VERSION_APP='1.7.0',FECHA_VERSION='21 dic 2026';
+const CAMBIOS=['En Ajustes, cada precio en dólares muestra su valor en pesos.','El signo de moneda y su valor siempre van juntos, en todas las ventanas.','En "¿Quién ha ganado más?" eliges qué ETF comparar y lees qué indica el gráfico.','La app muestra su versión y te avisa cuando hay una nueva.'];
+$('verTop').textContent='v'+VERSION_APP;$('verMas').textContent='Versión '+VERSION_APP+' · '+FECHA_VERSION;
+$('verCambios').replaceChildren(...CAMBIOS.map(t=>el('li',{text:t})));
+async function buscarVersion(){const e=$('verEstado');e.textContent='Revisando…';
+  try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;const v=String((await r.json()).version||'');
+    if(!/^[\d.]+$/.test(v))throw 0;
+    const n=$('nuevaV');if(v===VERSION_APP){e.textContent='✅ Tienes la más reciente.';n.hidden=true;return;}
+    e.textContent='Hay una más nueva: '+v+'.';
+    const b=el('button',{type:'button',cls:'chip on',text:'Actualizar app'});b.onclick=()=>location.reload();
+    n.replaceChildren(el('div',{},[el('b',{text:'Hay una versión nueva: '+v}),el('div',{cls:'soft',text:'Tienes la '+VERSION_APP+'. Si estás editando Ajustes, guarda primero.'})]),b);n.hidden=false;
+  }catch(x){e.textContent='No pude revisar si hay una más nueva. Revisa tu internet.';}}
+$('verBuscar').addEventListener('click',buscarVersion);$('upd').addEventListener('click',buscarVersion);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)buscarVersion();});
+buscarVersion();
 
 irA('inicio');
 cargar();
