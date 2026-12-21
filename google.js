@@ -3,7 +3,7 @@
  * Permiso pedido: drive.file (solo los archivos que crea esta app). Nadie más ve esos datos.
  * La llave pública de Google (ID de cliente) va en GOOGLE_CLIENT_ID; no es secreta.
  */
-var GOOGLE_CLIENT_ID = '';
+var GOOGLE_CLIENT_ID = '987829074534-4h290ut1p73nej60ku5hdfj2uc2ind70.apps.googleusercontent.com';
 var MiGoogle = (function () {
   var ALCANCE = 'https://www.googleapis.com/auth/drive.file';
   var CLAVE = 'miCartera.google.v1';
