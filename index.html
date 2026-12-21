@@ -410,8 +410,8 @@ function mostrarConectar(){
   const btn=el('button',{type:'button',cls:'chip',text:'Conectar'});const msg=el('p',{cls:'soft'});
   btn.onclick=()=>{const c=conexionDesdeTexto(inp.value);if(!c){msg.textContent='Ese enlace no sirve. Debe ser el que te dio el botón "Abrir mi app" o el de tu correo.';return;}localStorage.setItem(CLAVE_CONEXION,JSON.stringify(c));cargar();};
   $('estado').replaceChildren(el('section',{cls:'card'},[el('h3',{text:'🔌 Conecta tu hoja (una sola vez)'}),
-    el('p',{text:'Busca en tu correo, aquí en el celular, el mensaje "Abre este correo en tu celular: conecta e instala Mi Cartera" y toca su botón. La app se abre conectada y queda así solo en este aparato.'}),el('p',{cls:'soft',text:'¿No tienes ese correo? En el computador, abre la app y en la pestaña Más toca "Enviar enlace a mi celular". También llega en el resumen de las 7 a. m.'}),
-    el('p',{cls:'soft',text:'Si ya tienes el enlace de conexión copiado, pégalo aquí:'}),inp,btn,msg]));}
+    el('p',{text:'Falta un solo toque: abre el enlace de conexión que te envía Claude en el chat (o el del correo de las 7 a. m.). Con eso esta app queda conectada a tus datos para siempre en este celular.'}),
+    el('p',{cls:'soft',text:'Si copiaste el enlace, también puedes pegarlo aquí:'}),inp,btn,msg]));}
 function mostrarError(msg){$('estado').replaceChildren(el('section',{cls:'card err'},[el('h3',{text:'No pude leer tu hoja'}),el('p',{text:msg})]));}
 function textoError(e){const c=e&&e.code;
   if(c==='clave')return 'La conexión de este celular ya no es válida. Abre de nuevo tu enlace de conexión (te llega al correo si abres el enlace de tu app web).';
