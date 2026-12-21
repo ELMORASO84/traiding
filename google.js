@@ -1,0 +1,136 @@
+/* Mi Cartera · Modo "Empezar con Google"
+ * Cada persona entra con su cuenta y la app crea SU PROPIA hoja en SU Google Drive.
+ * Permiso pedido: drive.file (solo los archivos que crea esta app). Nadie más ve esos datos.
+ * La llave pública de Google (ID de cliente) va en GOOGLE_CLIENT_ID; no es secreta.
+ */
+var GOOGLE_CLIENT_ID = '';
+var MiGoogle = (function () {
+  var ALCANCE = 'https://www.googleapis.com/auth/drive.file';
+  var CLAVE = 'miCartera.google.v1';
+  var MARCA = { key: 'miCartera', value: 'v1' };
+  var cliente = null, gisListo = null;
+
+  function cargarGis() {
+    if (gisListo) return gisListo;
+    gisListo = new Promise(function (ok, mal) {
+      if (window.google && google.accounts && google.accounts.oauth2) return ok();
+      var s = document.createElement('script');
+      s.src = 'https://accounts.google.com/gsi/client'; s.async = true;
+      s.onload = function () { ok(); }; s.onerror = function () { gisListo = null; mal(new Error('No se pudo abrir el inicio de sesión de Google. Revisa tu internet.')); };
+      document.head.appendChild(s);
+    });
+    return gisListo;
+  }
+  function estado() { try { return JSON.parse(localStorage.getItem(CLAVE) || 'null'); } catch (e) { return null; } }
+  function guardarEstado(e) { localStorage.setItem(CLAVE, JSON.stringify(e)); }
+  function activo() { var e = estado(); return !!(e && e.id); }
+  function disponible() { return /\.apps\.googleusercontent\.com$/.test(GOOGLE_CLIENT_ID); }
+  function tokenVigente() { var e = estado(); return e && e.token && e.vence > Date.now() + 60000 ? e.token : null; }
+
+  /** Debe llamarse desde un toque del usuario (abre la ventana de Google). */
+  function entrar(primeraVez) {
+    return cargarGis().then(function () {
+      return new Promise(function (ok, mal) {
+        cliente = google.accounts.oauth2.initTokenClient({
+          client_id: GOOGLE_CLIENT_ID, scope: ALCANCE,
+          callback: function (r) {
+            if (r.error || !r.access_token) return mal(new Error('Google no dio permiso (' + (r.error || 'sin respuesta') + ').'));
+            if (google.accounts.oauth2.hasGrantedAllScopes && !google.accounts.oauth2.hasGrantedAllScopes(r, ALCANCE)) return mal(new Error('Falta marcar el permiso de Google Drive. Vuelve a intentar y marca la casilla.'));
+            var e = estado() || {};
+            e.token = r.access_token; e.vence = Date.now() + (Number(r.expires_in) || 3600) * 1000;
+            guardarEstado(e); ok(e.token);
+          },
+          error_callback: function (err) { mal(new Error(err && err.type === 'popup_closed' ? 'Cerraste la ventana de Google antes de terminar.' : 'No se pudo abrir la ventana de Google. Permite ventanas emergentes e intenta de nuevo.')); }
+        });
+        cliente.requestAccessToken({ prompt: primeraVez ? 'consent' : '' });
+      });
+    });
+  }
+
+  function pedir(url, opciones) {
+    var t = tokenVigente();
+    if (!t) { var x = new Error('Tu sesión de Google terminó.'); x.code = 'google_sesion'; return Promise.reject(x); }
+    opciones = opciones || {};
+    opciones.headers = Object.assign({ Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' }, opciones.headers || {});
+    return fetch(url, opciones).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (j) {
+        if (r.status === 401) { var e = estado(); if (e) { e.token = null; guardarEstado(e); } var x = new Error('Tu sesión de Google terminó.'); x.code = 'google_sesion'; throw x; }
+        if (!r.ok) { var y = new Error((j.error && j.error.message) || ('Google respondió ' + r.status)); y.code = r.status === 404 ? 'google_sin_hoja' : 'google'; throw y; }
+        return j;
+      });
+    });
+  }
+  var SHEETS = 'https://sheets.googleapis.com/v4/spreadsheets/';
+  function rangoUrl(r) { return encodeURIComponent(r); }
+
+  /** Busca la hoja que esta app creó antes (sirve para otro celular de la misma persona). */
+  function buscarHoja() {
+    var q = "appProperties has { key='" + MARCA.key + "' and value='" + MARCA.value + "' } and trashed=false";
+    return pedir('https://www.googleapis.com/drive/v3/files?pageSize=5&orderBy=createdTime&fields=files(id,name)&q=' + encodeURIComponent(q))
+      .then(function (j) { return (j.files || [])[0] || null; });
+  }
+
+  function crearHoja(avance) {
+    var P = window.PLANTILLA_CARTERA, id;
+    avance('Creando tu hoja en tu Google Drive…');
+    return pedir('https://www.googleapis.com/drive/v3/files?fields=id', {
+      method: 'POST', body: JSON.stringify({ name: 'Mi Cartera', mimeType: 'application/vnd.google-apps.spreadsheet', appProperties: { miCartera: 'v1' } })
+    }).then(function (f) {
+      id = f.id;
+      avance('Preparando las pestañas…');
+      return pedir(SHEETS + id + ':batchUpdate', { method: 'POST', body: JSON.stringify({ requests: P.pestanas() }) });
+    }).then(function () {
+      avance('Escribiendo fórmulas y precios…');
+      return pedir(SHEETS + id + '/values:batchUpdate', { method: 'POST', body: JSON.stringify({ valueInputOption: 'USER_ENTERED', data: P.valores() }) });
+    }).then(function () {
+      return pedir(SHEETS + id + ':batchUpdate', { method: 'POST', body: JSON.stringify({ requests: P.formatos() }) });
+    }).then(function () { return id; });
+  }
+
+  /** Flujo completo del botón "Empezar con Google". */
+  function empezar(avance) {
+    var primera = !estado();
+    return entrar(primera).then(function () {
+      var e = estado();
+      if (e.id) return e.id;
+      avance('Buscando si ya tienes una hoja de Mi Cartera…');
+      return buscarHoja().then(function (h) { return h ? h.id : crearHoja(avance); }).then(function (id) {
+        var e2 = estado(); e2.id = id; guardarEstado(e2); return id;
+      });
+    });
+  }
+
+  function leer(rangos) {
+    var id = estado().id;
+    var reales = rangos.map(function (r) { return r === '@log8' ? "'Log_Auditoría'!A2:L" : r; });
+    var url = SHEETS + id + '/values:batchGet?valueRenderOption=FORMATTED_VALUE&' + reales.map(function (r) { return 'ranges=' + rangoUrl(r); }).join('&');
+    return pedir(url).then(function (j) {
+      var vs = (j.valueRanges || []).map(function (v) { return v.values || []; });
+      return {
+        valores: vs.map(function (v, i) { return rangos[i] === '@log8' ? v.slice(-8) : v; }),
+        hoja: 'https://docs.google.com/spreadsheets/d/' + id + '/edit',
+        logCompleto: vs[rangos.indexOf('@log8')] || []
+      };
+    });
+  }
+
+  function guardar(d) {
+    var id = estado().id, data = [];
+    d.param.forEach(function (v, i) { if (v !== null && v !== undefined) data.push({ range: 'Parametros!B' + (i + 2), values: [[v]] }); });
+    (d.pos || []).forEach(function (x) {
+      data.push({ range: 'Cartera!C' + x.fila + ':E' + x.fila, values: [x.valores.slice(0, 3)] });
+      data.push({ range: 'Cartera!J' + x.fila, values: [[x.valores[3]]] });
+    });
+    return pedir(SHEETS + id + '/values:batchUpdate', { method: 'POST', body: JSON.stringify({ valueInputOption: 'RAW', data: data }) });
+  }
+
+  function agregarLog(fila) {
+    var id = estado().id;
+    return pedir(SHEETS + id + '/values/' + rangoUrl("'Log_Auditoría'!A:L") + ':append?valueInputOption=RAW&insertDataOption=INSERT_ROWS',
+      { method: 'POST', body: JSON.stringify({ values: [fila] }) });
+  }
+
+  function salir() { var e = estado(); if (e && e.token && window.google && google.accounts) { try { google.accounts.oauth2.revoke(e.token, function () { }); } catch (x) { } } localStorage.removeItem(CLAVE); }
+
+  return { disponible: disponible, activo: activo, tokenVigente: tokenVigente, entrar: entrar, empezar: empezar, leer: leer, guardar: guardar, agregarLog: agregarLog, salir: salir };
+})();

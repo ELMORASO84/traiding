@@ -1,6 +1,6 @@
 // Mi Cartera: guarda la app para abrir rápido. Los datos siempre se piden en vivo a Google.
-const CACHE = 'mi-cartera-v3';
-const ARCHIVOS = ['./', 'index.html', 'motor.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
+const CACHE = 'mi-cartera-v4';
+const ARCHIVOS = ['./', 'index.html', 'motor.js', 'plantilla.js', 'google.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ARCHIVOS)).then(() => self.skipWaiting()));
 });

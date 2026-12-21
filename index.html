@@ -215,8 +215,8 @@ nav button.on{color:var(--blue);background:var(--infof)}
       <div id="instBox">
         <p class="soft" id="instTxtCel">Toca el botón dorado <b>📲 Instalar en el celular</b> de arriba. Te queda un ícono en tu pantalla y cada mejora llega sola.</p>
         <p class="soft" id="instTxtPc">¿Estás en el computador? Toca este botón y abre en tu celular el correo que te llega: la app se abre conectada y lista para instalar.</p>
-        <p><button type="button" class="chip" id="enviarCel">📧 Enviar enlace a mi celular</button></p>
-        <p class="soft" id="enviarMsg"></p>
+        <div id="enviarCelP"><p><button type="button" class="chip" id="enviarCel">📧 Enviar enlace a mi celular</button></p>
+        <p class="soft" id="enviarMsg"></p></div>
       </div>
     </div>
     <div class="card"><h2>Registro de auditoría</h2><p class="soft">Cada análisis queda guardado con una huella digital. Si alguien edita el registro, se nota.</p><div id="log"></div></div>
@@ -247,6 +247,8 @@ nav button.on{color:var(--blue);background:var(--infof)}
 <nav aria-label="Secciones"><div class="in" id="nav"></div></nav>
 
 <script src="motor.js"></script>
+<script src="plantilla.js"></script>
+<script src="google.js"></script>
 <script>
 {
 const CLAVE_CONEXION='miCartera.conexion.v1';
@@ -262,7 +264,8 @@ async function api(params){const c=leerConexion();if(!c){const e=new Error('sin 
   try{r=await fetch(c.u+'?'+q.toString(),{redirect:'follow',cache:'no-store'});}catch(e){const x=new Error('No hay internet o Google no respondió. Intenta de nuevo.');x.code='red';throw x;}
   let j;try{j=await r.json();}catch(e){const x=new Error('Google respondió algo inesperado. Revisa que la app web esté implementada con acceso "Cualquier usuario".');x.code='raro';throw x;}
   if(!j.ok){const x=new Error(j.error||'Error desconocido');x.code=j.codigo||'api';throw x;}return j;}
-async function leerVarios(rangos){const j=await api({a:'leer',r:JSON.stringify(rangos)});
+function modo(){return leerConexion()?'script':(MiGoogle.activo()?'google':null);}
+async function leerVarios(rangos){const j=modo()==='google'?await MiGoogle.leer(rangos):await api({a:'leer',r:JSON.stringify(rangos)});
   if(j.hoja){$('linkHoja').href=j.hoja;$('linkHojaP').hidden=false;}return j.valores;}
 const NOMBRE={MANTENER:'Mantener',REVISAR_APORTE:'Revisar: aportar aquí',REVISAR_RECORTE:'Revisar: pesa mucho',BLOQUEADO_LIQUIDEZ:'Compras en pausa',ERROR_DATOS:'Sin datos confiables'};
 const COLORES=['#2453d6','#d4a72c','#0e9f8e','#9b5de5','#e76f51'];
@@ -405,28 +408,60 @@ function planCard(r,titulo){
   return el('section',{cls:'card'},[el('h3',{text:titulo}),el('p',{cls:'soft',text:'Se reparte para acercar cada activo a su meta sin vender nada. Lo que la comisión haría muy caro se guarda.'})].concat(filas));
 }
 
+/* ---------- Modo Google: registro diario (para contar los días de confirmación) ---------- */
+async function sha(t){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');}
+async function registrarDia(res,e,log){
+  if(!res.ok||!esDiaHabil(e.fechaISO))return;
+  if(log.some(r=>String(r[0]).slice(0,10)===e.fechaISO&&/^DIARIA/.test(r[2]||'')))return;
+  const ahora=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Bogota',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).format(new Date()).replace(',','');
+  const precios=e.activos.map(a=>({s:a.simbolo,p:a.precio,f:a.fuente,m:a.moneda})),senales=res.activos.map(a=>({s:a.simbolo,e:a.estadoFinal,compra:a.compraCOP===undefined?null:a.compraCOP}));
+  const motivos=res.activos.map(a=>a.simbolo+': '+a.zona+' -> '+a.estadoFinal+' ('+a.motivo+')');
+  const hEst=await sha(jsonCanonico({fecha:e.fechaISO,precios,senales})),prev=(log.length&&log[log.length-1][7])||'GENESIS',cadena=await sha(prev+hEst);
+  const id=(crypto.randomUUID?crypto.randomUUID():String(Date.now()));
+  await MiGoogle.agregarLog([ahora+' COT (UTC-5)',id,'DIARIA','OK','app',hEst,prev,cadena,String(res.tasa),JSON.stringify(precios),JSON.stringify(senales),motivos.join(' || ')]);
+}
+async function empezarGoogle(btn,msg){
+  btn.disabled=true;msg.textContent='Abriendo Google…';
+  try{await MiGoogle.empezar(t=>{msg.textContent=t;});msg.textContent='¡Listo! Cargando tu cartera…';await cargar();}
+  catch(e){msg.textContent=(e&&e.message)||String(e);btn.disabled=false;}
+}
+function mostrarSesion(){
+  const b=el('button',{type:'button',cls:'instalarYa',text:'Continuar con Google'}),m=el('p',{cls:'soft'});
+  b.onclick=async()=>{b.disabled=true;m.textContent='Abriendo Google…';try{await MiGoogle.entrar(false);await cargar();}catch(e){m.textContent=e.message;b.disabled=false;}};
+  $('estado').replaceChildren(el('section',{cls:'card'},[el('h3',{text:'👋 Hola de nuevo'}),el('p',{text:'Por seguridad, Google pide confirmar que eres tú. Es un toque.'}),b,m]));}
 function mostrarConectar(){
   const inp=el('input',{type:'url',placeholder:'Pega aquí tu enlace de conexión',id:'pegaCon',style:'width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);font:inherit;margin:8px 0'});
   const btn=el('button',{type:'button',cls:'chip',text:'Conectar'});const msg=el('p',{cls:'soft'});
   btn.onclick=()=>{const c=conexionDesdeTexto(inp.value);if(!c){msg.textContent='Ese enlace no sirve. Debe ser el que te dio el botón "Abrir mi app" o el de tu correo.';return;}localStorage.setItem(CLAVE_CONEXION,JSON.stringify(c));cargar();};
-  $('estado').replaceChildren(el('section',{cls:'card'},[el('h3',{text:'🔌 Conecta tu hoja (una sola vez)'}),
-    el('p',{text:'Falta un solo toque: abre el enlace de conexión que te envía Claude en el chat (o el del correo de las 7 a. m.). Con eso esta app queda conectada a tus datos para siempre en este celular.'}),
-    el('p',{cls:'soft',text:'Si copiaste el enlace, también puedes pegarlo aquí:'}),inp,btn,msg]));}
+  const partes=[];
+  if(MiGoogle.disponible()){
+    const g=el('button',{type:'button',cls:'instalarYa',text:'Empezar con Google'}),gm=el('p',{cls:'soft'});g.onclick=()=>empezarGoogle(g,gm);
+    partes.push(el('section',{cls:'card'},[el('h3',{text:'👋 Bienvenido a Mi Cartera'}),
+      el('p',{text:'Toca el botón, elige tu cuenta de Google y acepta. La app crea tu propia hoja "Mi Cartera" en tu Google Drive y queda lista.'}),
+      el('p',{cls:'soft',text:'Tus datos quedan en tu Drive: nadie más los ve, ni siquiera quien te pasó la app. La app solo puede abrir los archivos que ella misma crea.'}),g,gm]));
+  }
+  partes.push(el('section',{cls:'card'},[el('details',MiGoogle.disponible()?{}:{open:''},[el('summary',{text:'🔌 ¿Tienes un enlace de conexión?'}),
+    el('p',{cls:'soft',text:'Si alguien te envió un enlace de conexión, ábrelo en este celular o pégalo aquí:'}),inp,btn,msg])]));
+  $('estado').replaceChildren(...partes);}
 function mostrarError(msg){$('estado').replaceChildren(el('section',{cls:'card err'},[el('h3',{text:'No pude leer tu hoja'}),el('p',{text:msg})]));}
 function textoError(e){const c=e&&e.code;
+  if(c==='google')return 'Google respondió: '+e.message;
   if(c==='clave')return 'La conexión de este celular ya no es válida. Abre de nuevo tu enlace de conexión (te llega al correo si abres el enlace de tu app web).';
   return 'Error: '+((e&&e.message)||String(e));}
 
 async function cargar(){
   $('upd').disabled=true;
   try{
-    if(!leerConexion()){mostrarConectar();return;}
+    if(!modo()){mostrarConectar();return;}
+    $('enviarCelP').hidden=modo()!=='script';
     const [par,car,log,gra,apps,news]=await leerVarios(['Parametros!A2:B18','Cartera!A2:R21','@log8','Graficos!A1:R400','Apps_Inversion!A2:J12','Noticias!A2:F20']);
     const fecha=hoy(),params=armarParams(par),activos=armarActivos(car);
     series=armarSeries(gra);appsCat=apps.filter(b=>b[0]).map(b=>({nombre:String(b[0]).trim(),moneda:String(b[7]||'').trim().toUpperCase()}));crudo={params,car};
     ultimo={params,activos,histPrev:histDesdeLog(log,activos,fecha),series:{},fechaISO:fecha};
-    pintar(motorPuro(ultimo),log,fecha,apps);pintarAjustes();pintarNoticias(news);
-  }catch(e){if(e&&e.code==='sin_conexion')mostrarConectar();else mostrarError(textoError(e));}
+    const res=motorPuro(ultimo);
+    pintar(res,log,fecha,apps);pintarAjustes();pintarNoticias(news);
+    if(modo()==='google')registrarDia(res,ultimo,log).catch(()=>{});
+  }catch(e){if(e&&e.code==='sin_conexion')mostrarConectar();else if(e&&e.code==='google_sesion')mostrarSesion();else if(e&&e.code==='google_sin_hoja'){MiGoogle.salir();mostrarConectar();}else mostrarError(textoError(e));}
   finally{$('upd').disabled=false;}
 }
 
@@ -527,7 +562,7 @@ $('enviarCel').addEventListener('click',async()=>{const m=$('enviarMsg'),b=$('en
   catch(e){m.textContent=textoError(e);}
   finally{b.disabled=false;}});
 refrescarInstalar();
-$('desconectar').addEventListener('click',()=>{localStorage.removeItem(CLAVE_CONEXION);mostrarConectar();irA('inicio');});
+$('desconectar').addEventListener('click',()=>{localStorage.removeItem(CLAVE_CONEXION);MiGoogle.salir();mostrarConectar();irA('inicio');});
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 
 /* ---------- Efecto 3D de la tarjeta principal ---------- */
