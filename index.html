@@ -9,7 +9,7 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-title" content="Mi Cartera">
-<meta name="description" content="App educativa de cartera de inversión en español con estilo de bolsa: cinta de cotizaciones, gráficos de precios por periodo, monedas 3D con el reparto de la cartera y tarjetas por activo. Lee una hoja de Google Sheets, explica en lenguaje sencillo qué hacer con el aporte del mes y trae simulador y registro de auditoría. Parecida a una app de broker o panel de portafolio.">
+<meta name="description" content="Mi Cartera: app educativa para seguir tu inversión en ETF con tus datos de Google Sheets. Cinta de mercado, gráficos, plan del mes, simulador, ajustes y glosario.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -17,7 +17,6 @@
 --bg:light-dark(#eef2f8,#060b16);--card:light-dark(#ffffff,#0e1729);--ink:light-dark(#0b1424,#e9eef8);--soft:light-dark(#5a6579,#93a0b8);--line:light-dark(#dfe5ef,#1c2a44);
 --navy:#0a1930;--navy2:#12305c;--gold:#d4a72c;--gold2:#f3d27a;--up:light-dark(#0e9f8e,#2fd3bf);--down:light-dark(#d93b45,#ff6b73);--blue:light-dark(#2453d6,#7fa2ff);
 --okf:light-dark(#dcf5f0,#0f2e2a);--warnf:light-dark(#fff3d9,#33280c);--warn:light-dark(#8a5d00,#f5c55a);--badf:light-dark(#fde3e4,#3a1418);--infof:light-dark(#e3eaff,#16224a)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 h1,h2,h3{font-family:Manrope,Inter,sans-serif;margin:0}
@@ -25,57 +24,77 @@ h2{font-size:21px;line-height:1.2;margin-bottom:10px}
 h3{font-size:17px}
 .soft{color:var(--soft);font-size:14px}
 a{color:var(--blue)}
-/* Cabecera */
-header{background:linear-gradient(135deg,var(--navy),var(--navy2) 70%,#1b4a8a);color:#fff;padding:calc(14px + env(safe-area-inset-top)) 16px 64px;position:relative;overflow:hidden}
-header::after{content:"";position:absolute;inset:auto -10% -60% 40%;height:220px;background:radial-gradient(closest-side,rgba(212,167,44,.35),transparent);pointer-events:none}
+/* Barra superior fija con la cinta */
+.topbar{position:sticky;top:0;z-index:30;background:linear-gradient(135deg,var(--navy),var(--navy2) 70%,#1b4a8a);color:#fff;padding:calc(8px + env(safe-area-inset-top)) 12px 10px;box-shadow:0 6px 18px rgba(6,16,31,.35)}
 .top{display:flex;justify-content:space-between;align-items:center;gap:8px;max-width:980px;margin:0 auto}
-.brand{display:flex;align-items:center;gap:10px;font:800 20px Manrope,sans-serif}
-.logo{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,var(--gold2),var(--gold));display:grid;place-items:center;color:var(--navy);font-weight:800;box-shadow:0 6px 14px rgba(0,0,0,.35)}
-.aviso{max-width:980px;margin:12px auto 0;font-size:13px;line-height:1.4;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:12px;padding:8px 12px;color:#dfe8ff}
-.aviso b{color:var(--gold2)}
-.tape{max-width:980px;margin:12px auto 0;overflow:hidden;border-radius:10px;background:rgba(0,0,0,.25);white-space:nowrap}
-.tape-in{display:inline-flex;gap:28px;padding:8px 0;animation:tape 28s linear infinite}
-.tick{display:inline-flex;gap:8px;font-size:14px}
-.tick b{font-weight:600}
+.brand{display:flex;align-items:center;gap:10px;font:800 19px Manrope,sans-serif}
+.logo{width:32px;height:32px;border-radius:10px;background:linear-gradient(135deg,var(--gold2),var(--gold));display:grid;place-items:center;color:var(--navy);font-weight:800}
+.tape{max-width:980px;margin:8px auto 0;overflow:hidden;border-radius:12px;background:rgba(0,0,0,.28);white-space:nowrap;border:1px solid rgba(255,255,255,.12)}
+.tape-in{display:inline-flex;width:max-content;gap:10px;padding:8px 0;animation:tape 45s linear infinite}
+.tape:active .tape-in{animation-play-state:paused}
+.tick{flex:0 0 auto;display:inline-grid;grid-template-columns:auto auto;gap:0 8px;align-items:baseline;padding:4px 14px;border-right:1px solid rgba(255,255,255,.12)}
+.tick b{font:700 15px Manrope,sans-serif;color:#cfe0ff}
+.tick .pr{font:800 18px Manrope,sans-serif;color:#fff}
+.tick .ch{grid-column:1 / span 2;font-size:13px;font-weight:700}
 .u{color:#4fe3cf}.d{color:#ff8a91}
 @keyframes tape{from{transform:translateX(0)}to{transform:translateX(-50%)}}
-main{max-width:980px;margin:-48px auto 0;padding:0 14px;position:relative}
+.hero-bg{background:linear-gradient(135deg,var(--navy),var(--navy2) 70%,#1b4a8a);height:70px;margin-bottom:-60px}
+main{max-width:980px;margin:0 auto;padding:0 14px;position:relative}
 .view{display:none}.view.on{display:block;animation:in .35s ease}
 @keyframes in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.vt{color:#0f2547;margin:6px 0 14px;font-size:22px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin:0 0 14px;box-shadow:0 1px 2px rgba(10,25,48,.06),0 8px 24px rgba(10,25,48,.06)}
-/* Tarjeta 3D principal */
+.card h2 .ic{margin-right:6px}
+/* Tarjeta principal */
 .stage{perspective:1100px;margin-bottom:14px}
 .hero3d{border-radius:22px;padding:20px;color:#fff;background:linear-gradient(140deg,#13325f 0%,#0a1930 55%,#06101f 100%);box-shadow:0 30px 50px -20px rgba(6,16,31,.7),inset 0 1px 0 rgba(255,255,255,.18);transform-style:preserve-3d;transition:transform .25s ease;position:relative;overflow:hidden}
 .hero3d::before{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.12) 45%,transparent 60%);pointer-events:none}
 .hero3d .lbl{font-size:13px;color:#b9c7e6}
-.big{font:800 clamp(34px,8vw,50px)/1.05 Manrope,sans-serif;margin:4px 0 10px;transform:translateZ(40px)}
-.pill{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;font-weight:600;font-size:14px;background:rgba(255,255,255,.1);transform:translateZ(25px)}
+.big{font:800 clamp(34px,8vw,50px)/1.05 Manrope,sans-serif;margin:4px 0 10px}
+.pill{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;font-weight:600;font-size:14px;background:rgba(255,255,255,.1)}
 .dotc{width:10px;height:10px;border-radius:50%}
 .VERDE .dotc{background:#2fd3bf;box-shadow:0 0 10px #2fd3bf}.AMARILLO .dotc{background:var(--gold);box-shadow:0 0 10px var(--gold)}.ROJO .dotc{background:#ff6b73;box-shadow:0 0 10px #ff6b73}
-.hero-k{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:16px;transform:translateZ(20px)}
+.hero-k{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:16px}
 .hero-k div{background:rgba(255,255,255,.07);border-radius:12px;padding:10px}
-.hero-k b{display:block;font:700 17px Manrope,sans-serif}
+.hero-k b{display:block;font:700 16px Manrope,sans-serif}
 .hero-k span{font-size:12px;color:#b9c7e6}
 .msg{font-size:15px;line-height:1.5;margin:12px 0 0;color:#e3ebff}
-/* Gráfico */
+/* KPIs */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:6px 0 12px}
+.kpi{border-radius:14px;padding:12px;background:var(--bg)}
+.kpi span{display:block;font-size:12px;color:var(--soft);font-weight:600}
+.kpi b{font:800 20px Manrope,sans-serif}
+.kpi.pos b{color:var(--up)}.kpi.neg b{color:var(--down)}
+/* Chips y gráficos */
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
 .chip{border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:999px;padding:8px 14px;min-height:40px;font:600 14px Inter,sans-serif;cursor:pointer}
 .chip.on{background:var(--navy);border-color:var(--navy);color:#fff}
-:root[data-theme=dark] .chip.on{background:var(--gold);border-color:var(--gold);color:var(--navy)}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .chip.on{background:var(--gold);border-color:var(--gold);color:var(--navy)}}
+@media (prefers-color-scheme:dark){.chip.on{background:var(--gold);border-color:var(--gold);color:var(--navy)}}
+.scrollx{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin-bottom:10px;scrollbar-width:none}
+.scrollx .chip{flex:0 0 auto}
 .quote{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
 .quote .p{font:800 30px Manrope,sans-serif}
 .chg{font-weight:700;font-size:15px;padding:2px 8px;border-radius:8px}
 .chg.u{color:var(--up);background:var(--okf)}.chg.d{color:var(--down);background:var(--badf)}
 .chartbox{position:relative;margin-top:8px}
-svg.ch{width:100%;height:230px;display:block;touch-action:pan-y}
-.tip{position:absolute;top:0;left:0;pointer-events:none;background:var(--navy);color:#fff;font-size:12px;padding:4px 8px;border-radius:8px;white-space:nowrap;opacity:0;transition:opacity .15s}
+svg.ch{width:100%;display:block;touch-action:pan-y;overflow:visible}
+.tip{position:absolute;top:0;left:0;pointer-events:none;background:var(--navy);color:#fff;font-size:12px;padding:5px 9px;border-radius:8px;white-space:nowrap;opacity:0;transition:opacity .15s;z-index:2;line-height:1.4}
 .per{display:flex;gap:6px;margin-top:8px}
 .per button{flex:1}
+.leg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;margin-top:8px}
+.leg span{display:inline-flex;align-items:center;gap:6px}
+.sw{width:12px;height:12px;border-radius:4px;display:inline-block}
+.vacio{text-align:center;padding:18px 8px;color:var(--soft)}
+.vacio b{display:block;color:var(--ink);font-size:17px;margin-bottom:4px}
+/* Barras comparativas */
+.vs{margin:12px 0}
+.vs .row{display:flex;justify-content:space-between;font-weight:700;font-size:14px}
+.vs .tr{height:12px;border-radius:6px;background:var(--line);margin-top:4px;overflow:hidden}
+.vs .tr i{display:block;height:100%;border-radius:6px}
 /* Monedas 3D */
-.coins{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px;align-items:center}
+.coins{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:18px;align-items:center}
 .coinwrap{display:grid;justify-items:center;gap:6px;padding:8px 0}
-.coin{width:180px;height:180px;position:relative;transform:rotateX(58deg) rotateZ(-20deg);transform-style:preserve-3d;margin:-26px 0 -30px}
+.coin{width:160px;height:160px;position:relative;transform:rotateX(58deg) rotateZ(-20deg);transform-style:preserve-3d;margin:-22px 0 -26px}
 .coin i{position:absolute;inset:0;border-radius:50%;filter:brightness(.62)}
 .coin .face{position:absolute;inset:0;border-radius:50%;box-shadow:inset 0 0 0 2px rgba(255,255,255,.25)}
 .coin .hole{position:absolute;inset:30%;border-radius:50%;background:var(--card);box-shadow:inset 0 6px 12px rgba(0,0,0,.25)}
@@ -83,16 +102,19 @@ svg.ch{width:100%;height:230px;display:block;touch-action:pan-y}
 @keyframes spin{to{transform:rotateX(58deg) rotateZ(340deg)}}
 .legend{display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:center;font-size:14px}
 .legend span{display:inline-flex;align-items:center;gap:6px}
-.sw{width:12px;height:12px;border-radius:4px}
 /* Activos */
 .asset-h{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}
 .tag{font-size:13px;font-weight:700;padding:4px 10px;border-radius:999px;white-space:nowrap}
 .MANTENER{background:var(--okf);color:var(--up)}.REVISAR_APORTE{background:var(--infof);color:var(--blue)}.REVISAR_RECORTE{background:var(--warnf);color:var(--warn)}.BLOQUEADO_LIQUIDEZ{background:var(--badf);color:var(--down)}.ERROR_DATOS{background:var(--line);color:var(--soft)}
-.spark{width:100%;height:56px;display:block;margin:8px 0}
-.meter{position:relative;height:16px;border-radius:8px;background:var(--line);margin:10px 0 6px;box-shadow:inset 0 2px 4px rgba(0,0,0,.12)}
+.meter{position:relative;height:16px;border-radius:8px;background:var(--line);margin:14px 0 8px;box-shadow:inset 0 2px 4px rgba(0,0,0,.12)}
 .meter .band{position:absolute;top:0;bottom:0;border-radius:8px;background:color-mix(in srgb,var(--up) 30%,transparent)}
-.meter .goal{position:absolute;top:-4px;bottom:-4px;width:3px;border-radius:2px;background:var(--up)}
+.meter .goal{position:absolute;top:-5px;bottom:-5px;width:4px;border-radius:2px;background:var(--up)}
 .meter .now{position:absolute;top:-3px;width:22px;height:22px;border-radius:50%;transform:translateX(-11px);background:radial-gradient(circle at 35% 30%,#fff,var(--gold) 45%,#8a6a10);box-shadow:0 3px 6px rgba(0,0,0,.35)}
+.mleg{display:grid;gap:4px;font-size:13px;color:var(--soft);margin-bottom:6px}
+.mleg span{display:flex;align-items:center;gap:8px}
+.mleg .b1{width:14px;height:14px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,var(--gold) 45%,#8a6a10);flex:0 0 auto}
+.mleg .b2{width:4px;height:16px;border-radius:2px;background:var(--up);margin:0 5px;flex:0 0 auto}
+.mleg .b3{width:14px;height:10px;border-radius:4px;background:color-mix(in srgb,var(--up) 30%,transparent);flex:0 0 auto}
 .blocks{display:grid;gap:10px;margin-top:10px}
 .blk{border-radius:12px;padding:10px 12px;background:var(--bg)}
 .blk b{display:block;font-size:13px;color:var(--soft);font-weight:600;margin-bottom:2px}
@@ -100,15 +122,29 @@ svg.ch{width:100%;height:230px;display:block;touch-action:pan-y}
 .stat{border:1px solid var(--line);border-radius:12px;padding:8px 10px}
 .stat span{font-size:12px;color:var(--soft);display:block}
 .stat b{font:700 16px Manrope,sans-serif}
-/* Barras 3D del plan */
-.bar3{margin:14px 0}
-.bar3 .row{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-weight:600}
-.track{height:22px;border-radius:8px;background:var(--line);margin-top:6px;overflow:hidden;box-shadow:inset 0 2px 5px rgba(0,0,0,.15)}
-.fill{height:100%;border-radius:8px;background:linear-gradient(180deg,#5b86ff,#2453d6 55%,#183a9e);box-shadow:inset 0 1px 0 rgba(255,255,255,.45);transition:width .6s ease}
-.fill.g{background:linear-gradient(180deg,#f3d27a,#d4a72c 55%,#9c7a18)}
+.nota{font-size:13px;color:var(--soft);background:var(--bg);border-radius:12px;padding:10px 12px;margin-top:8px}
+/* Plan y simulador */
+.plan-top{display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:center}
+.donut{width:120px;height:120px;border-radius:50%;position:relative;flex:0 0 auto}
+.donut::after{content:"";position:absolute;inset:22%;border-radius:50%;background:var(--card)}
+.donut b{position:absolute;inset:0;display:grid;place-items:center;z-index:1;font:800 14px Manrope,sans-serif;text-align:center;line-height:1.1}
+.paso{display:grid;grid-template-columns:40px 1fr;gap:12px;padding:14px 0;border-top:1px solid var(--line)}
+.paso .n{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font:800 16px Manrope,sans-serif;color:#fff}
+.paso h3{font-size:16px}
+.paso .m{font:800 22px Manrope,sans-serif;margin:2px 0}
+.check li{margin:8px 0}
+.monto-g{font:800 clamp(34px,9vw,46px) Manrope,sans-serif;text-align:center;margin:6px 0;color:var(--navy)}
+@media (prefers-color-scheme:dark){.monto-g{color:var(--gold2)}}
+input[type=range]{width:100%;accent-color:var(--gold);margin:6px 0 4px;height:36px}
+.sim-res{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.sim-c{border-radius:16px;padding:14px;color:#fff;position:relative;overflow:hidden}
+.sim-c h3{font-size:15px;opacity:.9}
+.sim-c .m{font:800 24px Manrope,sans-serif;margin:2px 0}
+.sim-c .s{font-size:13px;opacity:.85}
 /* Formularios */
-input{font:16px Inter,sans-serif;width:100%;min-height:48px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);margin:6px 0 10px}
-button.main{font:700 16px Inter,sans-serif;min-height:48px;width:100%;border:0;border-radius:12px;background:linear-gradient(180deg,#2c5fe6,#1a3fb0);color:#fff;box-shadow:0 6px 14px rgba(36,83,214,.35);cursor:pointer}
+input,select{font:16px Inter,sans-serif;width:100%;min-height:50px;padding:10px 14px;border:1.5px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);margin:6px 0 4px}
+input:focus,select:focus{border-color:var(--gold);outline:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--gold) 30%,transparent)}
+button.main{font:700 16px Inter,sans-serif;min-height:52px;width:100%;border:0;border-radius:14px;background:linear-gradient(180deg,#2c5fe6,#1a3fb0);color:#fff;box-shadow:0 6px 14px rgba(36,83,214,.35);cursor:pointer}
 button.ghost{font:600 15px Inter,sans-serif;min-height:44px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);padding:8px 14px;cursor:pointer}
 button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 button:disabled{opacity:.5}
@@ -125,41 +161,67 @@ details summary{cursor:pointer;font-weight:600;padding:8px 0;min-height:44px;dis
 .spin{width:36px;height:36px;border-radius:50%;border:4px solid var(--line);border-top-color:var(--gold);animation:sp 1s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
 /* Ajustes */
-.fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:4px 14px}
-.field label{display:block;font-weight:600;font-size:14px;margin-top:8px}
-.field small{display:block;color:var(--soft);font-size:12px;line-height:1.35}
-select{font:16px Inter,sans-serif;width:100%;min-height:48px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);margin:6px 0 10px}
-.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0 10px}
-.seg button{min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:700 15px Inter,sans-serif;cursor:pointer}
+.sec-h{display:flex;align-items:center;gap:12px;margin-bottom:4px}
+.sec-h .ico{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;font-size:22px;background:var(--infof);flex:0 0 auto}
+.sec-h p{margin:0}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:6px 16px}
+.field{padding:8px 0}
+.lab{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.lab label{font-weight:700;font-size:15px}
+.info{flex:0 0 auto;width:30px;height:30px;border-radius:50%;border:0;background:var(--infof);color:var(--blue);font:800 15px Manrope,sans-serif;cursor:pointer}
+.info[aria-expanded=true]{background:var(--blue);color:#fff}
+.burbuja{background:var(--infof);border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.45;margin:6px 0 2px;position:relative}
+.burbuja::before{content:"";position:absolute;top:-6px;right:12px;border:6px solid transparent;border-top:0;border-bottom-color:var(--infof)}
+.burbuja em{display:block;font-style:normal;color:var(--soft);margin-top:4px}
+.pref{position:relative}
+.pref span{position:absolute;left:14px;top:50%;transform:translateY(-38%);color:var(--soft);font-weight:600;pointer-events:none}
+.pref input{padding-left:34px}
+.suf input{padding-right:40px}
+.suf span{left:auto;right:14px}
+.calc{font-size:13px;color:var(--soft);margin-top:2px}
+.calc.malo{color:var(--down);font-weight:600}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0 4px}
+.seg3{grid-template-columns:repeat(3,1fr)}
+.seg button{min-height:52px;border-radius:14px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font:700 14px Inter,sans-serif;cursor:pointer;padding:6px}
+.seg button small{display:block;font-weight:500;font-size:11px;color:var(--soft)}
 .seg button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
-.pos{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
-.sum{font-weight:700}.sum.bad{color:var(--down)}.sum.good{color:var(--up)}
+.seg button.on small{color:#cfe0ff}
+.pos{border:1.5px solid var(--line);border-radius:16px;padding:12px 14px;margin-top:12px}
+.pos-h{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.av{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;color:#fff;font:800 13px Manrope,sans-serif;flex:0 0 auto}
+.pos-h .t{display:flex;gap:10px;align-items:center}
+.quitar{border:0;background:none;color:var(--down);font-weight:600;cursor:pointer;min-height:40px}
+.sum{font-weight:700;margin-top:10px}.sum.bad{color:var(--down)}.sum.good{color:var(--up)}
+.aviso-g{border-radius:12px;padding:10px 12px;background:var(--badf);color:var(--down);font-weight:600;font-size:14px;margin-top:10px}
 .savebar{position:sticky;bottom:calc(76px + env(safe-area-inset-bottom));z-index:5;margin-top:10px}
+/* Glosario */
+.gl{border-top:1px solid var(--line);padding:12px 0}
+.gl h3{display:flex;gap:8px;align-items:center}
+.gl .ej{background:var(--bg);border-radius:12px;padding:8px 12px;font-size:14px;margin-top:6px}
+.gl .ej b{color:var(--gold)}
+.gcat{font:800 13px Manrope,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--soft);margin:18px 0 0}
 /* Barra inferior */
-nav{position:fixed;left:0;right:0;bottom:0;z-index:20;background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(10px);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
-nav .in{max-width:680px;margin:0 auto;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:2px}
-nav button{font:inherit;background:none;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent;display:grid;justify-items:center;gap:2px;text-decoration:none;color:var(--soft);font-size:11px;font-weight:600;padding:6px 0;border-radius:12px;min-height:52px}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:20;background:color-mix(in srgb,var(--card) 94%,transparent);backdrop-filter:blur(10px);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+nav .in{max-width:720px;margin:0 auto;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:1px}
+nav button{font:inherit;background:none;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent;display:grid;justify-items:center;gap:2px;color:var(--soft);font-size:10.5px;font-weight:600;padding:6px 0;border-radius:12px;min-height:52px}
 nav button svg{width:22px;height:22px}
-code#linkApp{display:inline-block;margin-top:6px;word-break:break-all;font-size:12px;background:var(--infof);padding:4px 8px;border-radius:8px;user-select:all;-webkit-user-select:all}
+nav button.on{color:var(--blue);background:var(--infof)}
 .instalarYa{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:60px;margin:0 0 14px;border:0;border-radius:16px;background:linear-gradient(135deg,var(--gold2),var(--gold));color:var(--navy);font:800 18px Manrope,Inter,sans-serif;box-shadow:0 10px 24px rgba(212,167,44,.35);cursor:pointer}
 .instalarYa[hidden]{display:none}
 #ayudaInstalar{margin:-4px 0 14px}
-.instalarBtn{display:flex;gap:8px;align-items:center;flex-wrap:wrap;width:100%;text-align:left;font:inherit;color:inherit;border:1px solid var(--gold);cursor:pointer}
-.pasos li{margin-bottom:8px}
-nav button.on{color:var(--blue);background:var(--infof)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media (min-width:860px){.two{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:14px}}
 </style>
 </head>
 <body>
-<header>
+<div class="topbar">
   <div class="top">
     <div class="brand"><div class="logo" aria-hidden="true">M</div>Mi Cartera</div>
-    <button class="ghost" id="upd" style="background:rgba(255,255,255,.1);color:#fff;border-color:rgba(255,255,255,.25)">Actualizar</button>
+    <button class="ghost" id="upd" style="background:rgba(255,255,255,.1);color:#fff;border-color:rgba(255,255,255,.25)">↻ Actualizar</button>
   </div>
-  <div class="aviso" role="note"><b>Nadie puede predecir el futuro.</b> Esta app es educativa: hace cálculos y te los explica. No es asesoría financiera y no compra ni vende nada por ti.</div>
-  <div class="tape" aria-label="Cotizaciones"><div class="tape-in" id="tape"><span class="tick">Cargando cotizaciones…</span></div></div>
-</header>
+  <div class="tape" aria-label="Cotizaciones del mercado"><div class="tape-in" id="tape"><span class="tick"><b>Cargando mercado…</b></span></div></div>
+</div>
+<div class="hero-bg"></div>
 
 <main>
   <button type="button" class="instalarYa" id="instalarYa" hidden>📲 Instalar en el celular</button>
@@ -168,21 +230,29 @@ nav button.on{color:var(--blue);background:var(--infof)}
 
   <section class="view" id="v-inicio">
     <div class="stage"><div class="hero3d" id="hero"></div></div>
+    <div class="card" id="miInversion"></div>
     <div class="two">
       <div class="card">
-        <h2>Cómo se mueve el mercado</h2>
-        <div class="chips" id="symChips"></div>
+        <h2><span class="ic">📈</span>El mercado</h2>
+        <div class="scrollx" id="symChips"></div>
         <div class="quote"><span class="p" id="qPrice">—</span><span class="chg" id="qChg"></span><span class="soft" id="qLbl"></span></div>
-        <div class="chartbox"><svg class="ch" id="chart" role="img" aria-label="Gráfico de precio"></svg><div class="tip" id="tip"></div></div>
+        <div class="chartbox" id="cbMercado"></div>
         <div class="per" id="per"></div>
-        <p class="soft">Precios de cierre de Google Finance. Lo que pasó antes no dice lo que pasará después.</p>
+        <p class="soft">Precios de cierre de Google Finance. Toca o arrastra sobre el gráfico para ver cada día.</p>
       </div>
       <div class="card">
-        <h2>Tu reparto</h2>
+        <h2><span class="ic">🥧</span>Tu reparto</h2>
         <div class="coins" id="coins"></div>
       </div>
     </div>
-    <div class="card"><h2>Noticias para tener en cuenta</h2><p class="soft">Titulares de medios reconocidos, vía Google Noticias, actualizados cada mañana. Son contexto, no señal: cuando una noticia sale, el precio casi siempre ya la refleja.</p><div id="news"></div></div>
+    <div class="card">
+      <h2><span class="ic">🏁</span>¿Quién ha ganado más?</h2>
+      <p class="soft">Cuánto ha subido o bajado cada uno desde el inicio del periodo. Todos arrancan en 0 % para compararlos parejo.</p>
+      <div class="per" id="perComp"></div>
+      <div class="chartbox" id="cbComp"></div>
+      <div class="leg" id="legComp"></div>
+    </div>
+    <div class="card"><h2><span class="ic">📰</span>Noticias para tener en cuenta</h2><p class="soft">Titulares de medios reconocidos, vía Google Noticias. Son contexto: cuando una noticia sale, el precio casi siempre ya la refleja.</p><div id="news"></div></div>
   </section>
 
   <section class="view" id="v-activos"><div id="assets"></div></section>
@@ -190,26 +260,44 @@ nav button.on{color:var(--blue);background:var(--infof)}
   <section class="view" id="v-plan"><div id="plan"></div></section>
 
   <section class="view" id="v-simular">
+    <h2 class="vt">Simular</h2>
     <div class="card">
-      <h2>Simula tu aporte</h2>
-      <p class="soft">Escribe cuánto piensas invertir y te digo cómo repartirlo sin vender nada. Es solo una prueba: no se guarda ni se compra nada.</p>
-      <div class="chips" id="quick"></div>
-      <label for="monto" class="soft">Monto en pesos</label>
-      <input id="monto" type="text" inputmode="numeric" placeholder="200.000" autocomplete="off">
-      <button class="main" id="sim" disabled>Calcular reparto</button>
+      <h2><span class="ic">🧮</span>¿Cuánto quieres invertir?</h2>
+      <p class="soft">Mueve la barra o escribe el monto. Te muestro cómo lo repartiría la app. Es solo una prueba: no se guarda ni se compra nada.</p>
+      <div class="monto-g" id="montoG">$ 200.000</div>
+      <input type="range" id="slider" min="50000" max="5000000" step="50000" value="200000" aria-label="Monto a simular">
+      <div class="scrollx" id="quick"></div>
+      <div class="pref"><span>$</span><input id="monto" type="text" inputmode="numeric" placeholder="200.000" autocomplete="off" aria-label="Monto en pesos"></div>
     </div>
     <div id="simOut"></div>
   </section>
 
   <section class="view" id="v-ajustes">
-    <h2 style="color:#fff;margin:4px 0 14px">Ajustes</h2>
-    <div class="card"><h2>Tus parámetros</h2><p class="soft">Lo que cambies aquí se guarda directo en tu hoja de Google.</p><div id="formParams"></div></div>
-    <div class="card"><h2>Mis posiciones</h2><p class="soft">Cuando compres, anota aquí cuántas unidades tienes y a qué precio promedio las compraste.</p><div id="formPos"></div></div>
-    <div class="savebar"><button class="main" id="save" disabled>Guardar cambios en mi hoja</button></div>
+    <h2 class="vt">Ajustes</h2>
+    <p class="soft" style="color:#dfe8ff;margin:-8px 0 14px">Toca <b>i</b> junto a cada campo para ver qué significa, con un ejemplo. Lo que cambies se guarda en tu hoja de Google.</p>
+    <div id="formParams"></div>
+    <div class="card">
+      <div class="sec-h"><div class="ico">📦</div><div><h2 style="margin:0">Mis inversiones</h2><p class="soft">Lo que ya compraste y cómo quieres repartir tu dinero.</p></div></div>
+      <div id="formPos"></div>
+      <p class="sum" id="sumW"></p>
+      <div id="avisoGasto"></div>
+      <button type="button" class="ghost" id="btnAgregar" style="width:100%;margin-top:12px">➕ Agregar otro ETF</button>
+      <div id="formNuevo"></div>
+    </div>
+    <div class="savebar"><button class="main" id="save" disabled>Guardar cambios</button></div>
     <div id="saveMsg"></div>
   </section>
 
+  <section class="view" id="v-glosario">
+    <h2 class="vt">Glosario</h2>
+    <div class="card">
+      <input type="search" id="buscaG" placeholder="🔎 Busca una palabra, por ejemplo: ETF" aria-label="Buscar en el glosario">
+      <div id="glosario"></div>
+    </div>
+  </section>
+
   <section class="view" id="v-mas">
+    <h2 class="vt">Más</h2>
     <div class="card install"><h2>📲 Instalar en tu celular</h2>
       <p id="instOk" class="soft" hidden>✅ Ya la estás usando como app instalada.</p>
       <div id="instBox">
@@ -219,27 +307,14 @@ nav button.on{color:var(--blue);background:var(--infof)}
         <p class="soft" id="enviarMsg"></p></div>
       </div>
     </div>
-    <div class="card"><h2>Registro de auditoría</h2><p class="soft">Cada análisis queda guardado con una huella digital. Si alguien edita el registro, se nota.</p><div id="log"></div></div>
-    <div class="card"><h2>Apps para invertir desde Colombia</h2><p class="soft">Datos de referencia de tu hoja. Las tarifas cambian: verifica siempre en el enlace oficial.</p><div id="brokers"></div></div>
+    <div class="card"><h2>🏦 Apps para invertir desde Colombia</h2><p class="soft">Datos de referencia. Las tarifas cambian: verifica siempre en el enlace oficial.</p><div id="brokers"></div></div>
+    <div class="card"><h2>🧾 Registro de análisis</h2><p class="soft">Cada análisis queda guardado con una huella digital. Si alguien edita el registro, se nota.</p><div id="log"></div></div>
     <div class="card">
-      <h2>Aprende los términos</h2>
-      <ul class="list">
-        <li><b>Peso:</b> qué parte de tu dinero invertido está en ese activo.</li>
-        <li><b>Meta:</b> el reparto que elegiste de antemano.</li>
-        <li><b>Margen 5/25:</b> cuánto se puede alejar de la meta antes de avisarte: 5 puntos o la cuarta parte de la meta, lo que sea menor.</li>
-        <li><b>Días de confirmación:</b> el desbalance debe durar varios días hábiles seguidos para no reaccionar a un mal día.</li>
-        <li><b>Promedio de 200 días:</b> precio promedio de casi un año de bolsa. Es una referencia, no una predicción.</li>
-        <li><b>Caída desde el máximo:</b> cuánto está por debajo del precio más alto del último año.</li>
-        <li><b>Volatilidad:</b> qué tanto sube y baja el precio. Más alta significa más sustos.</li>
-        <li><b>Puntaje Z:</b> qué tan lejos está el precio de su promedio comparado con lo normal. Más de 2 o menos de −2 es poco común.</li>
-        <li><b>Fricción:</b> lo que se pierde en comisiones, cambio de moneda e impuestos.</li>
-      </ul>
-    </div>
-    <div class="card">
-      <h2>Tu hoja y tu celular</h2>
-      <p id="linkHojaP" hidden><a id="linkHoja" href="#" target="_blank" rel="noopener">Abrir mi hoja para cambiar datos</a> (unidades, metas, fondo de emergencia).</p>
+      <h2>🔐 Tu hoja y este celular</h2>
+      <p id="linkHojaP" hidden><a id="linkHoja" href="#" target="_blank" rel="noopener">Abrir mi hoja de Google</a></p>
       <p class="soft">Tus datos no están en esta página: viven en tu hoja de Google y la conexión queda guardada solo en este celular.</p>
       <p><button type="button" class="chip" id="desconectar">Desconectar este celular</button></p>
+      <p class="soft">Mi Cartera hace cálculos para ayudarte a decidir; no compra ni vende por ti, y nadie puede asegurar lo que hará el mercado.</p>
     </div>
   </section>
 </main>
@@ -251,6 +326,7 @@ nav button.on{color:var(--blue);background:var(--infof)}
 <script src="google.js"></script>
 <script>
 {
+/* ================= Conexión (tu hoja o "Empezar con Google") ================= */
 const CLAVE_CONEXION='miCartera.conexion.v1';
 function leerConexion(){try{const c=JSON.parse(localStorage.getItem(CLAVE_CONEXION)||'null');return c&&/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(c.u)&&c.k?c:null;}catch(e){return null;}}
 function conexionDesdeTexto(t){t=String(t||'').trim();const m=t.match(/#conectar=([\w-]+)/);if(!m)return null;
@@ -262,35 +338,47 @@ addEventListener('hashchange',()=>{if(tomarConexionDeUrl())cargar();});
 async function api(params){const c=leerConexion();if(!c){const e=new Error('sin conexión');e.code='sin_conexion';throw e;}
   const q=new URLSearchParams(Object.assign({k:c.k},params));let r;
   try{r=await fetch(c.u+'?'+q.toString(),{redirect:'follow',cache:'no-store'});}catch(e){const x=new Error('No hay internet o Google no respondió. Intenta de nuevo.');x.code='red';throw x;}
-  let j;try{j=await r.json();}catch(e){const x=new Error('Google respondió algo inesperado. Revisa que la app web esté implementada con acceso "Cualquier usuario".');x.code='raro';throw x;}
+  let j;try{j=await r.json();}catch(e){const x=new Error('Google respondió algo inesperado. Intenta de nuevo en un momento.');x.code='raro';throw x;}
   if(!j.ok){const x=new Error(j.error||'Error desconocido');x.code=j.codigo||'api';throw x;}return j;}
 function modo(){return leerConexion()?'script':(MiGoogle.activo()?'google':null);}
 async function leerVarios(rangos){const j=modo()==='google'?await MiGoogle.leer(rangos):await api({a:'leer',r:JSON.stringify(rangos)});
   if(j.hoja){$('linkHoja').href=j.hoja;$('linkHojaP').hidden=false;}return j.valores;}
-const NOMBRE={MANTENER:'Mantener',REVISAR_APORTE:'Revisar: aportar aquí',REVISAR_RECORTE:'Revisar: pesa mucho',BLOQUEADO_LIQUIDEZ:'Compras en pausa',ERROR_DATOS:'Sin datos confiables'};
-const COLORES=['#2453d6','#d4a72c','#0e9f8e','#9b5de5','#e76f51'];
-const VISTAS=[['inicio','Inicio','M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z'],['activos','Activos','M4 19h16M6 16V9m6 7V5m6 11v-4'],['plan','Plan','M5 4h14v16H5zM8 9h8M8 13h8M8 17h5'],['simular','Simular','M12 3v18M3 12h18'],['ajustes','Ajustes','M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0M14 4v4M8 10v4M16 16v4'],['mas','Más','M5 12h.01M12 12h.01M19 12h.01']];
-const $=i=>document.getElementById(i);
-let ultimo=null,series={},symSel=null,dias=180,appsCat=[],crudo=null;
+async function guardarEnHoja(d){if(modo()==='google')return MiGoogle.guardar(d);return api({a:'guardar',d:JSON.stringify(d)});}
 
-function el(tag,attrs,kids){const n=document.createElement(tag);for(const k in attrs||{}){if(k==='text')n.textContent=attrs[k];else if(k==='cls')n.className=attrs[k];else if(k==='style')n.setAttribute('style',attrs[k]);else n.setAttribute(k,attrs[k]);}(kids||[]).forEach(c=>{if(c!=null&&c!==false)n.append(c)});return n;}
-function num(v){if(v==null)return NaN;let s=String(v).trim();if(!s||s[0]==='#'||/^N\/D$/i.test(s))return NaN;const pct=s.endsWith('%');s=s.replace(/[$%\s\u00a0]/g,'').replace(/\./g,'').replace(',','.');const x=Number(s);return pct?x/100:x;}
+/* ================= Utilidades ================= */
+const $=i=>document.getElementById(i);
+function el(tag,attrs,kids){const n=document.createElement(tag);for(const k in attrs||{}){if(k==='text')n.textContent=attrs[k];else if(k==='cls')n.className=attrs[k];else if(k==='style')n.setAttribute('style',attrs[k]);else if(k==='html')n.innerHTML=attrs[k];else n.setAttribute(k,attrs[k]);}(kids||[]).forEach(c=>{if(c!=null&&c!==false)n.append(c)});return n;}
+function num(v){if(v==null)return NaN;let s=String(v).trim();if(!s||s[0]==='#'||/^N\/D$/i.test(s))return NaN;const pct=s.endsWith('%');s=s.replace(/[$%\s\u00a0]|US/g,'').replace(/\./g,'').replace(',','.');const x=Number(s);return pct?x/100:x;}
 function hoy(){return new Intl.DateTimeFormat('en-CA',{timeZone:'America/Bogota',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());}
 const N=(x,d)=>formatoNum(x,d===undefined?2:d);
 const clamp=x=>Math.max(0,Math.min(100,x*100));
 const MESES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
 const fechaCorta=t=>{const d=new Date(t);return d.getUTCDate()+' '+MESES[d.getUTCMonth()]+' '+d.getUTCFullYear();};
+function fechaISO(t){const d=new Date(t);return d.getUTCFullYear()+'-'+String(d.getUTCMonth()+1).padStart(2,'0')+'-'+String(d.getUTCDate()).padStart(2,'0');}
 const corto=s=>String(s).split(':').pop();
+const COLORES=['#2453d6','#d4a72c','#0e9f8e','#9b5de5','#e76f51','#14a3c7','#c2417a','#6a994e','#ff8c42','#5c6bc0'];
+const NOMBRES_ETF={QQQM:'Nasdaq 100 (versión económica)',QQQ:'Nasdaq 100',ICOLCAP:'Empresas grandes de Colombia',VOO:'S&P 500 (Vanguard)',SPY:'S&P 500',IVV:'S&P 500 (iShares)',VTI:'Todo el mercado de EE. UU.',VT:'Acciones de todo el mundo',VXUS:'Acciones fuera de EE. UU.',GLD:'Oro',IAU:'Oro (iShares)',SCHD:'Empresas que pagan dividendos',DIA:'Dow Jones',IWM:'Empresas pequeñas de EE. UU.',VUG:'Empresas de crecimiento',VNQ:'Inmobiliario EE. UU.',BND:'Bonos de EE. UU.',EFA:'Países desarrollados',EEM:'Países emergentes'};
+const nombreDe=s=>NOMBRES_ETF[corto(s)]||corto(s);
+const MON=a=>a.moneda==='USD'?'US$ ':'$ ';
+const NOMBRE={MANTENER:'Mantener',REVISAR_APORTE:'Revisar: aportar aquí',REVISAR_RECORTE:'Revisar: pesa mucho',BLOQUEADO_LIQUIDEZ:'Compras en pausa',ERROR_DATOS:'Sin datos confiables'};
+/* Número con puntos de miles mientras escribes: 1.234.567,89 */
+function formatearTexto(t,dec){t=String(t).replace(/[^\d,]/g,'');const i=t.indexOf(',');let ent=i<0?t:t.slice(0,i),fr=i<0?null:t.slice(i+1).replace(/,/g,'');
+  ent=ent.replace(/^0+(?=\d)/,'');ent=ent.replace(/\B(?=(\d{3})+(?!\d))/g,'.');if(!dec||fr===null)return ent;return ent+','+fr.slice(0,dec);}
+function leerTexto(t){t=String(t||'').trim();if(!t)return NaN;return Number(t.replace(/\./g,'').replace(',','.'));}
+function aTexto(x,dec){if(!isFinite(x))return '';let s=formatoNum(x,dec);if(dec&&s.includes(','))s=s.replace(/,?0+$/,'');return s;}
+function inputNum(id,v,dec,pre,suf){const i=el('input',{id,type:'text',inputmode:dec?'decimal':'numeric',autocomplete:'off'});i.value=aTexto(v,dec||0);
+  i.addEventListener('input',()=>{const fin=i.selectionStart===i.value.length;i.value=formatearTexto(i.value,dec||0);if(fin)i.selectionStart=i.selectionEnd=i.value.length;});
+  if(!pre&&!suf)return i;return el('div',{cls:'pref'+(suf?' suf':'')},[el('span',{text:pre||suf}),i]);}
+const valorDe=id=>leerTexto($(id)&&$(id).value);
 
-/* ---------- Navegación por secciones ---------- */
+/* ================= Navegación ================= */
+const VISTAS=[['inicio','Inicio','M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z'],['activos','Activos','M4 19h16M6 16V9m6 7V5m6 11v-4'],['plan','Plan','M5 4h14v16H5zM8 9h8M8 13h8M8 17h5'],['simular','Simular','M12 3v18M3 12h18'],['ajustes','Ajustes','M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M14 4v4M8 10v4M16 16v4'],['glosario','Glosario','M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 21V5M8 7h7'],['mas','Más','M5 12h.01M12 12h.01M19 12h.01']];
 let vistaActual='inicio';
 $('nav').replaceChildren(...VISTAS.map(([id,t,d])=>{const a=el('button',{type:'button',id:'n-'+id,'aria-label':t},[]);a.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="'+d+'"/></svg>';a.append(el('span',{text:t}));a.addEventListener('click',ev=>{ev.preventDefault();irA(id);});return a;}));
-function irA(v){if(!VISTAS.some(x=>x[0]===v))v='inicio';vistaActual=v;VISTAS.forEach(([id])=>{$('v-'+id).classList.toggle('on',id===v);$('n-'+id).classList.toggle('on',id===v);});if(v==='inicio')dibujar();try{window.scrollTo(0,0);}catch(e){}}
-function ruta(){irA(vistaActual);}
+function irA(v){if(!VISTAS.some(x=>x[0]===v))v='inicio';vistaActual=v;$('estado').hidden=v!=='inicio';VISTAS.forEach(([id])=>{$('v-'+id).classList.toggle('on',id===v);$('n-'+id).classList.toggle('on',id===v);});redibujar();try{window.scrollTo(0,0);}catch(e){}}
 
-/* ---------- Lectura de la hoja ---------- */
-function sacarValores(r){const cand=[r&&r.payload];if(r&&Array.isArray(r.content))r.content.forEach(b=>{if(b&&b.type==='text'){try{cand.push(JSON.parse(b.text))}catch(e){}}});
-  for(let p of cand){if(typeof p==='string'){try{p=JSON.parse(p)}catch(e){continue}}if(p&&p.content&&typeof p.content==='object'&&!Array.isArray(p.content))p=p.content;if(p&&(Array.isArray(p.values)||'range' in p))return p.values||[];}return [];}
+/* ================= Lectura de la hoja ================= */
+let ultimo=null,resUlt=null,series={},mercado=[],symSel=null,dias=180,diasComp=180,appsCat=[],crudo=null;
 function armarParams(filas){const p={};filas.forEach(f=>{const k=String(f[0]||'').trim();if(!(k in CLAVES_PARAMETROS))return;const i=CLAVES_PARAMETROS[k],v=f[1]==null?'':f[1];if(i==='fondoEmergencia'||i==='perfil')p[i]=String(v).trim().toUpperCase();else if(i==='correo')p[i]=String(v).trim();else p[i]=num(v);});return p;}
 function armarActivos(filas){const out=[];filas.forEach((r,i)=>{const s=String(r[0]||'').trim();if(!s)return;out.push({fila:i+2,simbolo:s,moneda:String(r[1]||'').trim().toUpperCase(),unidades:num(r[2]),precioPromedio:num(r[3]),precioManual:num(r[4]),precio:num(r[5]),fuente:String(r[6]||'').trim().toUpperCase(),wObj:num(r[9]),sma200Hoja:num(r[12]),max52Hoja:num(r[13]),vol60Hoja:num(r[15]),zHoja:num(r[16])});});return out;}
 function histDesdeLog(filasLog,activos,fecha){const ok=filasLog.filter(r=>r[3]==='OK'&&/^(DIARIA|MANUAL|INSTALACION)/.test(r[2]||'')).pop();const h={};if(!ok)return h;
@@ -300,36 +388,43 @@ function histDesdeLog(filasLog,activos,fecha){const ok=filasLog.filter(r=>r[3]==
     if(f===fecha)h[a.simbolo]=c>1?{zona:z,contador:c-1,ultimaFecha:diaHabilAnterior(fecha)}:{zona:'EN_BANDA',contador:0,ultimaFecha:null};else h[a.simbolo]={zona:z,contador:c,ultimaFecha:f};});return h;}
 function armarSeries(filas){const out={};if(!filas.length)return out;const cab=filas[0];
   for(let c=0;c<cab.length;c++){const s=String(cab[c]||'').trim();if(!s)continue;const pts=[];
-    for(let r=2;r<filas.length;r++){const row=filas[r]||[];const t=num(row[c]),v=num(row[c+1]);if(isFinite(t)&&isFinite(v)&&v>0)pts.push({t:(t-25569)*86400000,v});}
-    if(pts.length>1)out[s]=pts;}return out;}
+    for(let r=2;r<filas.length;r++){const row=filas[r]||[];const t=num(row[c]),v=num(row[c+1]);if(isFinite(t)&&isFinite(v)&&v>0)pts.push({t:Math.round((t-25569)*86400000/86400000)*86400000,v});}
+    if(pts.length>1)out[s]=pts;}
+  if(out['CURRENCY:USDCOP']&&!out.USDCOP)out.USDCOP=out['CURRENCY:USDCOP'];return out;}
+function valorEn(pts,t){if(!pts||!pts.length||t<pts[0].t)return NaN;let lo=0,hi=pts.length-1;while(lo<hi){const m=(lo+hi+1)>>1;if(pts[m].t<=t)lo=m;else hi=m-1;}return pts[lo].v;}
+function cambioDia(pts){if(!pts||pts.length<2)return null;return pts[pts.length-1].v/pts[pts.length-2].v-1;}
 
-/* ---------- Gráficos ---------- */
-function rutaSvg(pts,w,h,pad){const vs=pts.map(p=>p.v),mn=Math.min(...vs),mx=Math.max(...vs),r=mx-mn||1;const x=i=>pad+i*(w-2*pad)/(pts.length-1),y=v=>pad+(h-2*pad)*(1-(v-mn)/r);
-  return {d:pts.map((p,i)=>(i?'L':'M')+x(i).toFixed(1)+' '+y(p.v).toFixed(1)).join(''),x,y,mn,mx};}
-function dibujar(){
-  const svg=$('chart');if(!svg||!symSel||!series[symSel])return;
-  const todos=series[symSel],corte=todos[todos.length-1].t-dias*86400000,pts=todos.filter(p=>p.t>=corte);if(pts.length<2)return;
-  const w=svg.clientWidth||600,h=230,sube=pts[pts.length-1].v>=pts[0].v,col=sube?'var(--up)':'var(--down)';
-  const r=rutaSvg(pts,w,h,14);
-  const marcas=[r.mx,(r.mx+r.mn)/2,r.mn].map(v=>'<line x1="0" x2="'+w+'" y1="'+r.y(v)+'" y2="'+r.y(v)+'" stroke="currentColor" stroke-opacity=".08"/><text x="'+(w-4)+'" y="'+(r.y(v)-4)+'" text-anchor="end" font-size="11" fill="currentColor" fill-opacity=".5">'+N(v)+'</text>').join('');
-  svg.setAttribute('viewBox','0 0 '+w+' '+h);
-  svg.innerHTML='<defs><linearGradient id="ga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+(sube?'#0e9f8e':'#d93b45')+'" stop-opacity=".35"/><stop offset="1" stop-color="'+(sube?'#0e9f8e':'#d93b45')+'" stop-opacity="0"/></linearGradient></defs>'+marcas+
-    '<path d="'+r.d+'L'+r.x(pts.length-1)+' '+h+'L'+r.x(0)+' '+h+'Z" fill="url(#ga)"/><path d="'+r.d+'" fill="none" stroke="'+col+'" stroke-width="2.5" stroke-linejoin="round"/>'+
-    '<line id="cx" x1="0" x2="0" y1="0" y2="'+h+'" stroke="currentColor" stroke-opacity=".35" stroke-dasharray="4 4" visibility="hidden"/><circle id="cd" r="6" fill="'+col+'" stroke="#fff" stroke-width="2" visibility="hidden"/>';
-  const ult=pts[pts.length-1].v,chg=ult/pts[0].v-1;
-  $('qPrice').textContent=(symSel==='USDCOP'?'$ ':'')+N(ult);
-  $('qChg').textContent=(chg>=0?'▲ ':'▼ ')+formatoPct(Math.abs(chg),2);$('qChg').className='chg '+(chg>=0?'u':'d');
-  $('qLbl').textContent='en '+(dias>=360?'1 año':dias+' días')+' · '+(symSel==='USDCOP'?'pesos por dólar':corto(symSel));
-  const mover=e=>{const b=svg.getBoundingClientRect(),px=(e.clientX-b.left)*w/b.width;let i=Math.round((px-14)/(w-28)*(pts.length-1));i=Math.max(0,Math.min(pts.length-1,i));
-    const X=r.x(i),Y=r.y(pts[i].v),cx=$('cx'),cd=$('cd');cx.setAttribute('x1',X);cx.setAttribute('x2',X);cx.setAttribute('visibility','visible');cd.setAttribute('cx',X);cd.setAttribute('cy',Y);cd.setAttribute('visibility','visible');
-    const t=$('tip');t.textContent=fechaCorta(pts[i].t)+' · '+N(pts[i].v);t.style.opacity=1;t.style.transform='translate('+Math.min(b.width-140,Math.max(0,X*b.width/w-60))+'px,'+Math.max(0,Y*b.height/h-34)+'px)';};
-  svg.onpointermove=mover;svg.onpointerdown=mover;svg.onpointerleave=()=>{$('tip').style.opacity=0;['cx','cd'].forEach(i=>$(i)&&$(i).setAttribute('visibility','hidden'));};
+/* ================= Gráficos ================= */
+function grafico(box,sets,o){o=o||{};box.replaceChildren();sets=sets.filter(s=>s.pts&&s.pts.length>1);if(!sets.length){box.append(el('p',{cls:'soft',text:o.vacio||'Sin datos para graficar.'}));return;}
+  const w=Math.max(260,box.clientWidth||600),h=o.alto||220,pl=6,pr=o.ejeDer===false?6:56,pt=10,pb=22;
+  let t0=Infinity,t1=-Infinity,v0=Infinity,v1=-Infinity;sets.forEach(s=>s.pts.forEach(p=>{t0=Math.min(t0,p.t);t1=Math.max(t1,p.t);v0=Math.min(v0,p.v);v1=Math.max(v1,p.v);}));
+  [o.meta,...(o.banda||[]),o.ref].forEach(v=>{if(isFinite(v)){v0=Math.min(v0,v);v1=Math.max(v1,v);}});
+  const pad=(v1-v0)*.08||Math.abs(v1)*.05||1;v0-=pad;v1+=pad;
+  const X=t=>pl+(t-t0)/(t1-t0||1)*(w-pl-pr),Y=v=>pt+(h-pt-pb)*(1-(v-v0)/(v1-v0));
+  const f=o.fmt||(v=>N(v));let s='';
+  for(let k=0;k<=3;k++){const v=v0+(v1-v0)*k/3;s+='<line x1="'+pl+'" x2="'+(w-pr)+'" y1="'+Y(v)+'" y2="'+Y(v)+'" stroke="currentColor" stroke-opacity=".08"/>';if(o.ejeDer!==false)s+='<text x="'+(w-pr+6)+'" y="'+(Y(v)+4)+'" font-size="11" fill="currentColor" fill-opacity=".55">'+f(v)+'</text>';}
+  [0,.5,1].forEach(k=>{const t=t0+(t1-t0)*k;s+='<text x="'+X(t)+'" y="'+(h-4)+'" font-size="11" text-anchor="'+(k===0?'start':k===1?'end':'middle')+'" fill="currentColor" fill-opacity=".55">'+fechaCorta(t)+'</text>';});
+  if(o.banda)s+='<rect x="'+pl+'" width="'+(w-pl-pr)+'" y="'+Y(o.banda[1])+'" height="'+Math.max(1,Y(o.banda[0])-Y(o.banda[1]))+'" fill="var(--up)" fill-opacity=".14"/>';
+  if(isFinite(o.meta))s+='<line x1="'+pl+'" x2="'+(w-pr)+'" y1="'+Y(o.meta)+'" y2="'+Y(o.meta)+'" stroke="var(--up)" stroke-width="2.5"/><text x="'+(pl+4)+'" y="'+(Y(o.meta)-6)+'" font-size="12" font-weight="700" fill="var(--up)">Tu meta '+f(o.meta)+'</text>';
+  if(isFinite(o.ref))s+='<line x1="'+pl+'" x2="'+(w-pr)+'" y1="'+Y(o.ref)+'" y2="'+Y(o.ref)+'" stroke="var(--gold)" stroke-width="2" stroke-dasharray="6 5"/><text x="'+(pl+4)+'" y="'+(Y(o.ref)-6)+'" font-size="12" font-weight="700" fill="var(--gold)">'+(o.refTxt||'')+'</text>';
+  sets.forEach((st,i)=>{const d=st.pts.map((p,j)=>(j?'L':'M')+X(p.t).toFixed(1)+' '+Y(p.v).toFixed(1)).join('');
+    if(o.area&&sets.length===1)s+='<defs><linearGradient id="ga'+i+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+st.color+'" stop-opacity=".35"/><stop offset="1" stop-color="'+st.color+'" stop-opacity="0"/></linearGradient></defs><path d="'+d+'L'+X(st.pts[st.pts.length-1].t)+' '+(h-pb)+'L'+X(st.pts[0].t)+' '+(h-pb)+'Z" fill="url(#ga'+i+')"/>';
+    s+='<path d="'+d+'" fill="none" stroke="'+st.color+'" stroke-width="'+(sets.length>1?2:2.6)+'" stroke-linejoin="round"/>';});
+  s+='<line class="cx" x1="0" x2="0" y1="'+pt+'" y2="'+(h-pb)+'" stroke="currentColor" stroke-opacity=".35" stroke-dasharray="4 4" visibility="hidden"/>';
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('class','ch');svg.setAttribute('viewBox','0 0 '+w+' '+h);svg.setAttribute('height',h);svg.innerHTML=s;
+  const tip=el('div',{cls:'tip'});box.append(svg,tip);
+  const base=sets[0].pts;
+  const mover=e=>{const b=svg.getBoundingClientRect(),px=(e.clientX-b.left)*w/b.width,t=t0+(px-pl)/(w-pl-pr)*(t1-t0);let i=0;for(let j=0;j<base.length;j++)if(Math.abs(base[j].t-t)<Math.abs(base[i].t-t))i=j;
+    const tt=base[i].t,xx=X(tt),cx=svg.querySelector('.cx');cx.setAttribute('x1',xx);cx.setAttribute('x2',xx);cx.setAttribute('visibility','visible');
+    tip.innerHTML='<b>'+fechaCorta(tt)+'</b><br>'+sets.map(st=>(sets.length>1?'<span style="color:'+st.color+'">●</span> '+st.nombre+': ':'')+f(valorEn(st.pts,tt))).join('<br>');
+    tip.style.opacity=1;tip.style.transform='translate('+Math.min(b.width-150,Math.max(0,xx*b.width/w-70))+'px,'+(-10)+'px)';};
+  svg.onpointermove=mover;svg.onpointerdown=mover;svg.onpointerleave=()=>{tip.style.opacity=0;svg.querySelector('.cx').setAttribute('visibility','hidden');};
 }
-new ResizeObserver(()=>dibujar()).observe(document.body);
-function spark(pts){if(!pts||pts.length<2)return null;const s=pts.slice(-60),w=300,h=56,r=rutaSvg(s,w,h,4),up=s[s.length-1].v>=s[0].v;
-  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 '+w+' '+h);svg.setAttribute('preserveAspectRatio','none');svg.setAttribute('class','spark');
-  svg.innerHTML='<path d="'+r.d+'" fill="none" stroke="'+(up?'var(--up)':'var(--down)')+'" stroke-width="2.5" vector-effect="non-scaling-stroke"/>';return svg;}
-function moneda(titulo,items){
+function recortar(pts,d){if(!pts||!pts.length)return [];const c=pts[pts.length-1].t-d*86400000;return pts.filter(p=>p.t>=c);}
+function chipsPeriodo(cont,valor,cb){cont.replaceChildren(...[['1M',30],['3M',90],['6M',180],['1A',365]].map(([t,d])=>{const b=el('button',{cls:'chip'+(d===valor?' on':''),text:t});b.onclick=()=>{[...cont.children].forEach(c=>c.classList.toggle('on',c===b));cb(d);};return b;}));}
+function dona(items,centro){let acc=0;const tot=items.reduce((s,x)=>s+x.v,0)||1;const st=items.map((x,i)=>{const a=acc;acc+=x.v/tot*100;return (x.color||COLORES[i%COLORES.length])+' '+a+'% '+acc+'%';});
+  return el('div',{cls:'donut',style:'background:conic-gradient('+(st.length?st.join(','):'var(--line) 0 100%')+')'},[el('b',{text:centro||''})]);}
+function moneda3d(titulo,items){
   let acc=0;const stops=items.map((x,i)=>{const a=acc;acc+=x.v*100;return COLORES[i%COLORES.length]+' '+a+'% '+acc+'%';});
   const g=acc>0?'conic-gradient('+stops.join(',')+(acc<100?',var(--line) '+acc+'% 100%':'')+')':'conic-gradient(var(--line) 0 100%)';
   const coin=el('div',{cls:'coin','aria-hidden':'true'});for(let k=10;k>=1;k--)coin.append(el('i',{style:'background:'+g+';transform:translateZ(-'+(k*2)+'px)'}));
@@ -337,78 +432,302 @@ function moneda(titulo,items){
   return el('div',{cls:'coinwrap'},[el('h3',{text:titulo}),coin,el('div',{cls:'legend'},items.map((x,i)=>el('span',{},[el('i',{cls:'sw',style:'background:'+COLORES[i%COLORES.length]}),corto(x.s)+' '+formatoPct(x.v,0)])))]);
 }
 
-/* ---------- Pintar secciones ---------- */
+/* Cuánto valdrían tus unidades de hoy en cada día pasado */
+function historialCartera(activos,tasa){
+  const conU=activos.filter(a=>a.unidades>0);if(!conU.length)return null;
+  const base=(conU.find(a=>series[a.simbolo])||{}).simbolo;const tl=base?series[base]:series.USDCOP;if(!tl)return null;
+  const total=[],por={};conU.forEach(a=>por[a.simbolo]=[]);
+  tl.forEach(p=>{const fx=valorEn(series.USDCOP,p.t);const tx=isFinite(fx)?fx:tasa;let s=0;const vs={};
+    conU.forEach(a=>{const pr=series[a.simbolo]?valorEn(series[a.simbolo],p.t):a.precio;const v=a.unidades*(isFinite(pr)?pr:a.precio)*(a.moneda==='USD'?tx:1);vs[a.simbolo]=v;s+=v;});
+    if(s>0){total.push({t:p.t,v:s});conU.forEach(a=>por[a.simbolo].push({t:p.t,v:vs[a.simbolo]/s}));}});
+  return {total,peso:por};}
+
+/* ================= Pintar ================= */
 function bloque(t,txt){return el('div',{cls:'blk'},[el('b',{text:t}),txt]);}
 function stat(t,v){return el('div',{cls:'stat'},[el('span',{text:t}),el('b',{text:v})]);}
-function textoZona(a){if(a.zona==='EN_BANDA')return 'Está dentro del margen permitido. Lo que ya tienes está bien.';
+function textoZona(a){if(a.zona==='EN_BANDA')return 'Está dentro de la zona tranquila. Lo que ya tienes está bien.';
   const dir=a.zona==='SUBPESO'?'por debajo':'por encima';
-  if(a.senalHisteresis==='MANTENER')return 'Está '+dir+' de la meta. Esperamos '+a.diasRequeridos+' días hábiles seguidos para confirmarlo (van '+a.contador+').';
-  return 'Lleva '+a.contador+' días hábiles '+dir+' de la meta.';}
+  if(a.unidades>0===false&&a.zona==='SUBPESO')return 'Todavía no tienes este activo, por eso aparece por debajo de tu meta. Es normal al empezar.';
+  if(a.senalHisteresis==='MANTENER')return 'Está '+dir+' de tu meta. Esperamos '+a.diasRequeridos+' días hábiles seguidos para confirmarlo (van '+a.contador+').';
+  return 'Lleva '+a.contador+' días hábiles '+dir+' de tu meta.';}
 function textoPlan(a,p,bloq){if(bloq)return 'Este mes no compres: primero tu fondo de emergencia.';
   if(a.compraCOP>0){const c=costoCompra(a.compraCOP,a.moneda,p);return 'Compra aproximadamente '+formatoCOP(a.compraCOP)+'. Costo estimado: '+formatoCOP(c.total)+' ('+formatoPct(c.ratio,2)+').';}
   if(a.excluidoPorFriccion)return 'No compres aquí este mes: con '+formatoCOP(a.excluidoPorFriccion.montoPropuesto)+' la comisión se llevaría el '+formatoPct(a.excluidoPorFriccion.ratio,2)+'. Junta más y compra luego.';
   return 'No le toca compra este mes: ya está en su meta o por encima.';}
+function avatar(s,i){return el('div',{cls:'av',style:'background:'+COLORES[i%COLORES.length]},[corto(s).slice(0,4)]);}
 
-function pintar(res,log,fecha,brokers){
-  $('estado').replaceChildren();
-  const p=ultimo.params,bloq=res.ok&&res.aporte.bloqueado;
-  // Inicio: tarjeta 3D
-  const h=$('hero');h.className='hero3d';h.replaceChildren(el('div',{cls:'lbl',text:'Valor de tu cartera'}),el('div',{cls:'big',text:res.ok?formatoCOP(res.vTotal):'Sin datos'}),
+function pintarCinta(res){
+  const items=[];
+  mercado.forEach(m=>{const s=series[m.sym];let c=isFinite(m.chg)?m.chg:cambioDia(s);const pr=isFinite(m.precio)?m.precio:(s?s[s.length-1].v:NaN);if(!isFinite(pr))return;
+    items.push([m.nombre,(/^CURRENCY:/.test(m.sym)?'$ '+N(pr,0):'US$ '+N(pr)),c]);});
+  if(!mercado.length&&res&&res.tasa)items.push(['Dólar','$ '+N(res.tasa,0),cambioDia(series.USDCOP)]);
+  (res&&res.activos||[]).forEach(a=>{if(mercado.some(m=>corto(m.sym)===corto(a.simbolo)))return;items.push([corto(a.simbolo),MON(a)+N(a.precio),cambioDia(series[a.simbolo])]);});
+  const nodos=items.map(([n,v,c])=>el('span',{cls:'tick'},[el('b',{text:n}),el('span',{cls:'pr',text:v}),c==null||!isFinite(c)?el('span',{cls:'ch',text:' '}):el('span',{cls:'ch '+(c>=0?'u':'d'),text:(c>=0?'▲ ':'▼ ')+formatoPct(Math.abs(c),2)+' hoy'})]));
+  if(nodos.length)$('tape').replaceChildren(...nodos,...nodos.map(n=>n.cloneNode(true)));
+}
+
+function pintarInicio(res){
+  const h=$('hero');h.replaceChildren(el('div',{cls:'lbl',text:'Valor de tu cartera'}),el('div',{cls:'big',text:res.ok?formatoCOP(res.vTotal):'Sin datos'}),
     el('span',{cls:'pill '+res.resumen.nivel},[el('i',{cls:'dotc'}),res.resumen.titulo]),el('p',{cls:'msg',text:res.resumen.texto}),
-    res.ok?el('div',{cls:'hero-k'},[el('div',{},[el('b',{text:formatoCOP(res.aporte.C)}),el('span',{text:'Aporte del mes'})]),el('div',{},[el('b',{text:formatoCOP(res.tasa)}),el('span',{text:'Dólar '+(res.fuenteTasa==='LIVE'?'en vivo':'manual')})]),el('div',{},[el('b',{text:String(res.activos.length)}),el('span',{text:'Activos'})])]):null);
-  const avisos=[].concat(res.errores.map(t=>['err',t]),res.mensajesGlobales.map(t=>['adv',t]),res.advertencias.map(t=>['adv',t]));
-  if(avisos.length)$('estado').append(el('section',{cls:'card '+(res.errores.length?'err':'adv')},[el('h3',{text:res.errores.length?'Hay datos por corregir en tu hoja':'Para tener en cuenta'}),el('ul',{cls:'list'},avisos.map(x=>el('li',{text:x[1]})))]));
-  // Chips de gráfico
-  const syms=Object.keys(series);if(!symSel||!series[symSel])symSel=syms[0]||null;
-  $('symChips').replaceChildren(...syms.map(s=>{const b=el('button',{cls:'chip'+(s===symSel?' on':''),text:s==='USDCOP'?'Dólar':corto(s)});b.onclick=()=>{symSel=s;[...$('symChips').children].forEach(c=>c.classList.toggle('on',c===b));dibujar();};return b;}));
-  $('per').replaceChildren(...[['1M',30],['3M',90],['6M',180],['1A',365]].map(([t,d])=>{const b=el('button',{cls:'chip'+(d===dias?' on':''),text:t});b.onclick=()=>{dias=d;[...$('per').children].forEach(c=>c.classList.toggle('on',c===b));dibujar();};return b;}));
-  if(!syms.length)$('qLbl').textContent='Todavía no hay historial de precios.';
-  // Monedas 3D
-  if(res.ok){$('coins').replaceChildren(moneda('Tu meta',res.activos.map(a=>({s:a.simbolo,v:a.wObj}))),moneda('Hoy',res.activos.map(a=>({s:a.simbolo,v:a.wActual}))));
-    if(res.vTotal===0)$('coins').append(el('p',{cls:'soft',text:'Tu cartera todavía está vacía. Cuando compres, aquí verás cómo va tu reparto real.'}));}
-  // Cinta
-  const tk=res.activos.map(a=>{const s=series[a.simbolo];let c=null;if(s&&s.length){const prev=s.filter(x=>fechaISO(x.t)<fecha).pop();if(prev)c=a.precio/prev.v-1;}return [corto(a.simbolo),(a.moneda==='USD'?'US$ ':'$ ')+N(a.precio),c];});
-  if(res.tasa){const s=series.USDCOP;let c=null;if(s&&s.length>1)c=s[s.length-1].v/s[s.length-2].v-1;tk.push(['Dólar','$ '+N(res.tasa),c]);}
-  const items=tk.map(([n,v,c])=>el('span',{cls:'tick'},[el('b',{text:n}),v,c==null?'':el('span',{cls:c>=0?'u':'d',text:(c>=0?'▲ ':'▼ ')+formatoPct(Math.abs(c),2)})]));
-  $('tape').replaceChildren(...items,...items.map(n=>n.cloneNode(true)));
-  // Activos
-  $('assets').replaceChildren(el('h2',{text:'Tus activos',style:'color:#fff;margin:4px 0 14px'}),...(res.activos||[]).map(a=>{
-    const k=[el('div',{cls:'asset-h'},[el('div',{},[el('h3',{text:corto(a.simbolo)}),el('div',{cls:'soft',text:a.simbolo+' · '+(a.moneda==='USD'?'US$ ':'$ ')+N(a.precio)+(a.fuente==='MANUAL'?' (precio manual)':'')})]),el('span',{cls:'tag '+a.estadoFinal,text:NOMBRE[a.estadoFinal]||a.estadoFinal})])];
+    res.ok?el('div',{cls:'hero-k'},[el('div',{},[el('b',{text:formatoCOP(res.aporte.C)}),el('span',{text:'Para invertir este mes'})]),el('div',{},[el('b',{text:formatoCOP(res.tasa)}),el('span',{text:'Dólar hoy'})]),el('div',{},[el('b',{text:(()=>{const e=mercado.find(m=>m.sym==='CURRENCY:EURCOP');return e&&isFinite(e.precio)?formatoCOP(e.precio):'N/D';})()}),el('span',{text:'Euro hoy'})])]):null);
+  // Mi inversión
+  const mi=$('miInversion'),act=res.activos||[];
+  const costo=act.reduce((s,a)=>s+(a.unidades>0&&a.precioPromedio>0?a.unidades*a.precioPromedio*(a.moneda==='USD'?res.tasa:1):0),0);
+  mi.replaceChildren(el('h2',{},[el('span',{cls:'ic',text:'💼'}),'Tu inversión']));
+  if(!(res.vTotal>0)){mi.append(el('div',{cls:'vacio'},[el('b',{text:'Todavía no has registrado compras'}),'Cuando compres, anota tus unidades en Ajustes y aquí verás cuánto has ganado o perdido, con gráficos.']),
+    (()=>{const b=el('button',{cls:'main',text:'Ir a Ajustes'});b.onclick=()=>irA('ajustes');return b;})());}
+  else{const gan=res.vTotal-costo,pct=costo>0?gan/costo:NaN;
+    mi.append(el('div',{cls:'kpis'},[el('div',{cls:'kpi'},[el('span',{text:'Lo que pagaste'}),el('b',{text:costo>0?formatoCOP(costo):'N/D'})]),el('div',{cls:'kpi'},[el('span',{text:'Lo que vale hoy'}),el('b',{text:formatoCOP(res.vTotal)})]),
+      el('div',{cls:'kpi '+(gan>=0?'pos':'neg')},[el('span',{text:gan>=0?'Vas ganando':'Vas perdiendo'}),el('b',{text:costo>0?formatoCOP(Math.abs(gan))+' ('+formatoPct(Math.abs(pct),1)+')':'N/D'})])]));
+    const hc=historialCartera(act,res.tasa);const cb=el('div',{cls:'chartbox'});mi.append(el('h3',{text:'Cuánto ha valido tu cartera'}),cb,el('p',{cls:'soft',text:'Con las unidades que tienes hoy, día por día. Sirve para ver cómo se mueve tu plata, no lo que pasará.'}));
+    grafico(cb,[{nombre:'Tu cartera',color:'#2453d6',pts:hc?recortar(hc.total,180):[]}],{area:true,fmt:v=>formatoCOP(v).replace('$ ','$'),alto:200,ref:costo>0?costo:NaN,refTxt:'Lo que pagaste'});
+    mi.append(el('h3',{text:'Pagaste vs. vale hoy',style:'margin-top:12px'}));
+    const mx=Math.max(1,...act.map(a=>Math.max(a.valorCOP||0,a.unidades*a.precioPromedio*(a.moneda==='USD'?res.tasa:1)||0)));
+    act.filter(a=>a.unidades>0).forEach((a,i)=>{const c=a.unidades*a.precioPromedio*(a.moneda==='USD'?res.tasa:1)||0;
+      mi.append(el('div',{cls:'vs'},[el('div',{cls:'row'},[el('span',{text:corto(a.simbolo)}),el('span',{cls:a.valorCOP>=c?'ok':'no',text:(a.valorCOP>=c?'▲ ':'▼ ')+formatoCOP(Math.abs(a.valorCOP-c))})]),
+        el('div',{cls:'tr',title:'Pagaste'},[el('i',{style:'width:'+(c/mx*100)+'%;background:var(--soft)'})]),el('div',{cls:'tr',title:'Vale hoy'},[el('i',{style:'width:'+(a.valorCOP/mx*100)+'%;background:'+COLORES[i%COLORES.length]})])]));});
+    mi.append(el('div',{cls:'leg'},[el('span',{},[el('i',{cls:'sw',style:'background:var(--soft)'}),'Lo que pagaste']),el('span',{},[el('i',{cls:'sw',style:'background:#2453d6'}),'Lo que vale hoy'])]));}
+  // Mercado
+  const opciones=[...mercado.filter(m=>series[m.sym]).map(m=>[m.sym,m.nombre]),...act.filter(a=>series[a.simbolo]&&!mercado.some(m=>m.sym===a.simbolo)).map(a=>[a.simbolo,corto(a.simbolo)])];
+  if(!symSel||!series[symSel])symSel=(opciones.find(o=>o[0]==='NYSEARCA:SPY')||opciones[0]||[])[0]||null;
+  $('symChips').replaceChildren(...opciones.map(([s,n])=>{const b=el('button',{cls:'chip'+(s===symSel?' on':''),text:n});b.onclick=()=>{symSel=s;[...$('symChips').children].forEach(c=>c.classList.toggle('on',c===b));dibujarMercado();};return b;}));
+  chipsPeriodo($('per'),dias,d=>{dias=d;dibujarMercado();});chipsPeriodo($('perComp'),diasComp,d=>{diasComp=d;dibujarComp();});
+  if(res.ok){$('coins').replaceChildren(moneda3d('Tu meta',act.map(a=>({s:a.simbolo,v:a.wObj}))),moneda3d('Hoy',act.map(a=>({s:a.simbolo,v:a.wActual}))));
+    if(!(res.vTotal>0))$('coins').append(el('p',{cls:'soft',text:'Cuando compres, la moneda "Hoy" mostrará tu reparto real para compararlo con tu meta.'}));}
+}
+function dibujarMercado(){const pts=recortar(series[symSel],dias);if(pts.length<2){$('cbMercado').replaceChildren(el('p',{cls:'soft',text:'Todavía no hay historial de precios.'}));return;}
+  const ult=pts[pts.length-1].v,chg=ult/pts[0].v-1,cur=/^CURRENCY:|USDCOP/.test(symSel),m=mercado.find(x=>x.sym===symSel);
+  $('qPrice').textContent=(cur?'$ ':'US$ ')+N(ult,cur?0:2);$('qChg').textContent=(chg>=0?'▲ ':'▼ ')+formatoPct(Math.abs(chg),2);$('qChg').className='chg '+(chg>=0?'u':'d');
+  $('qLbl').textContent='en '+(dias>=360?'1 año':dias+' días')+' · '+(m?m.nombre:nombreDe(symSel));
+  grafico($('cbMercado'),[{nombre:symSel,color:chg>=0?'#0e9f8e':'#d93b45',pts}],{area:true,fmt:v=>N(v,cur?0:2)});}
+function dibujarComp(){const act=(resUlt&&resUlt.activos)||[];const lista=[['NYSEARCA:SPY','S&P 500'],['NASDAQ:QQQ','Nasdaq 100'],['NYSEARCA:VT','Mundo'],['NYSEARCA:GLD','Oro']];
+  act.forEach(a=>{if(series[a.simbolo]&&!lista.some(l=>l[0]===a.simbolo))lista.push([a.simbolo,corto(a.simbolo)]);});
+  const sets=lista.filter(l=>series[l[0]]).map(([s,n],i)=>{const p=recortar(series[s],diasComp);const b=p.length?p[0].v:1;return {nombre:n,color:COLORES[i%COLORES.length],pts:p.map(x=>({t:x.t,v:x.v/b-1}))};});
+  grafico($('cbComp'),sets,{fmt:v=>(v>=0?'+':'')+formatoPct(v,1),alto:230});
+  $('legComp').replaceChildren(...sets.map(s=>{const u=s.pts.length?s.pts[s.pts.length-1].v:0;return el('span',{},[el('i',{cls:'sw',style:'background:'+s.color}),s.nombre+' ',el('b',{cls:u>=0?'ok':'no',text:(u>=0?'+':'')+formatoPct(u,1)})]);}));}
+
+function pintarActivos(res){
+  const p=ultimo.params,bloq=res.ok&&res.aporte.bloqueado,hc=historialCartera(res.activos||[],res.tasa);
+  $('assets').replaceChildren(el('h2',{cls:'vt',text:'Tus activos'}),...(res.activos||[]).map((a,i)=>{
+    const k=[el('div',{cls:'asset-h'},[el('div',{cls:'pos-h'},[el('div',{cls:'t'},[avatar(a.simbolo,i),el('div',{},[el('h3',{text:nombreDe(a.simbolo)}),el('div',{cls:'soft',text:a.simbolo+' · '+MON(a)+N(a.precio)+(a.fuente==='MANUAL'?' (precio manual)':'')})])])]),el('span',{cls:'tag '+a.estadoFinal,text:NOMBRE[a.estadoFinal]||a.estadoFinal})])];
     if(!res.ok)return el('section',{cls:'card'},k);
-    const sp=spark(series[a.simbolo]);if(sp)k.push(sp);
+    const cb=el('div',{cls:'chartbox'});
+    if(hc&&a.unidades>0&&hc.peso[a.simbolo]&&hc.peso[a.simbolo].length>1){
+      k.push(el('h3',{text:'Tu peso en la cartera vs. tu meta',style:'margin-top:12px;font-size:15px'}),cb);
+      setTimeout(()=>grafico(cb,[{nombre:'Peso',color:COLORES[i%COLORES.length],pts:recortar(hc.peso[a.simbolo],180)}],{fmt:v=>formatoPct(v,0),meta:a.wObj,banda:[Math.max(0,a.wObj-a.tolerancia),a.wObj+a.tolerancia],alto:180}),0);
+      k.push(el('p',{cls:'soft',text:'Línea verde = tu meta. Franja verde = zona tranquila. Si la línea de color se sale de la franja varios días, la app te avisa.'}));
+    }else if(series[a.simbolo]){
+      k.push(el('h3',{text:'Precio en los últimos 6 meses',style:'margin-top:12px;font-size:15px'}),cb);
+      setTimeout(()=>grafico(cb,[{nombre:'Precio',color:COLORES[i%COLORES.length],pts:recortar(series[a.simbolo],180)}],{area:true,fmt:v=>N(v),alto:170,ref:a.unidades>0&&a.precioPromedio>0?a.precioPromedio:NaN,refTxt:'Tu precio de compra'}),0);
+      if(!(a.unidades>0))k.push(el('p',{cls:'soft',text:'Cuando anotes unidades en Ajustes, aquí verás tu peso en la cartera comparado con tu meta.'}));
+    }else k.push(el('div',{cls:'nota',text:/^BVC:/.test(a.simbolo)?'📉 Google no publica el historial de precios de la Bolsa de Colombia, por eso '+corto(a.simbolo)+' no tiene gráfico. El precio viene de tu hoja (precio manual de respaldo): actualízalo en Ajustes cuando cambie.':'Todavía no hay historial de precios para este activo.'}));
     const lo=clamp(a.wObj-a.tolerancia),hi=clamp(a.wObj+a.tolerancia);
-    k.push(el('div',{cls:'meter',title:'Franja verde: margen. Línea: meta. Moneda: hoy.'},[el('div',{cls:'band',style:'left:'+lo+'%;width:'+(hi-lo)+'%'}),el('div',{cls:'goal',style:'left:'+clamp(a.wObj)+'%'}),el('div',{cls:'now',style:'left:'+clamp(a.wActual)+'%'})]));
-    k.push(el('div',{cls:'soft',text:'Hoy '+formatoPct(a.wActual)+' · Meta '+formatoPct(a.wObj)+' · Margen ±'+formatoPct(a.tolerancia)}));
-    const ctx=a.alertas.map(x=>textoAlerta(x,a,p)).filter(Boolean);
-    const al=alertaPrincipal(a);
+    k.push(el('h3',{text:'¿Cómo va frente a tu meta?',style:'margin-top:14px;font-size:15px'}),
+      el('div',{cls:'meter','aria-label':'Hoy '+formatoPct(a.wActual)+', meta '+formatoPct(a.wObj)},[el('div',{cls:'band',style:'left:'+lo+'%;width:'+(hi-lo)+'%'}),el('div',{cls:'goal',style:'left:'+clamp(a.wObj)+'%'}),el('div',{cls:'now',style:'left:'+clamp(a.wActual)+'%'})]),
+      el('div',{cls:'mleg'},[el('span',{},[el('i',{cls:'b1'}),'Bolita dorada: cuánto pesa hoy en tu cartera ('+formatoPct(a.wActual)+')']),el('span',{},[el('i',{cls:'b2'}),'Línea verde: tu meta ('+formatoPct(a.wObj)+')']),el('span',{},[el('i',{cls:'b3'}),'Franja verde: zona tranquila, de '+formatoPct(Math.max(0,a.wObj-a.tolerancia))+' a '+formatoPct(a.wObj+a.tolerancia)])]));
+    const ctx=a.alertas.map(x=>textoAlerta(x,a,p)).filter(Boolean),al=alertaPrincipal(a);
     k.push(el('div',{cls:'blocks'},[bloque('Lo que tienes',a.unidades>0?N(a.unidades,4)+' unidades, valen '+formatoCOP(a.valorCOP)+'.':'Aún no inviertes aquí.'),
-      (al.tipo==='COMPRA'||al.tipo==='VENTA')?bloque(al.tipo==='COMPRA'?'Alerta de compra':'Alerta de venta',al.texto):null,
+      (al.tipo==='COMPRA'||al.tipo==='VENTA')?bloque(al.tipo==='COMPRA'?'🔔 Alerta de compra':'🔔 Alerta de venta',al.texto):null,
       bloque('Cómo está',textoZona(a)),bloque('Qué hacer este mes',textoPlan(a,p,bloq)),
-      bloque('Dónde se compra o vende',dondeOperar(a.moneda,appsCat)+'. Mira la sección Más para comparar costos.'),
-      ctx.length?bloque('Contexto (no es señal de compra ni de venta)',ctx.join(' ')):null]));
-    const i=a.indicadores;
-    k.push(el('details',{},[el('summary',{text:'Ver indicadores'}),el('div',{cls:'stats'},[stat('Valor',formatoCOP(a.valorCOP)),stat('Prom. 200 días',i.sma200==null?'N/D':N(i.sma200)),stat('Máx. 1 año',i.max52==null?'N/D':N(i.max52)),stat('Caída desde máx.',i.drawdown==null?'N/D':formatoPct(i.drawdown)),stat('Volatilidad',i.vol60==null?'N/D':formatoPct(i.vol60)),stat('Puntaje Z',i.z==null?'N/D':N(i.z)),stat('Días confirmados',a.contador+' de '+a.diasRequeridos)]),el('p',{cls:'soft',text:'Motivo técnico: '+a.motivo})]));
+      bloque('Dónde se compra',dondeOperar(a.moneda,appsCat)+'. En Más puedes comparar costos.'),
+      ctx.length?bloque('Para tener en cuenta (no es orden de comprar ni vender)',ctx.join(' ')):null]));
+    const ind=a.indicadores;
+    k.push(el('details',{},[el('summary',{text:'Ver números del activo'}),el('div',{cls:'stats'},[stat('Valor de lo tuyo',formatoCOP(a.valorCOP)),stat('Precio promedio de 200 días',ind.sma200==null?'N/D':N(ind.sma200)),stat('Precio más alto del año',ind.max52==null?'N/D':N(ind.max52)),stat('Qué tan lejos del máximo',ind.drawdown==null?'N/D':formatoPct(ind.drawdown)),stat('Qué tanto se mueve',ind.vol60==null?'N/D':formatoPct(ind.vol60)),stat('Qué tan raro está el precio',ind.z==null?'N/D':N(ind.z)),stat('Días confirmados',a.contador+' de '+a.diasRequeridos)]),el('p',{cls:'soft',text:'¿No entiendes algún número? Búscalo en el Glosario.'})]));
     return el('section',{cls:'card'},k);}));
-  // Plan
-  $('plan').replaceChildren(el('h2',{text:'Plan de este mes',style:'color:#fff;margin:4px 0 14px'}),planCard(res,'Tu aporte de '+(res.ok?formatoCOP(res.aporte.C):'')));
-  // Más: log y brokers
+}
+
+function unidadesAprox(a,monto,tasa){const pr=a.precio*(a.moneda==='USD'?tasa:1);return pr>0?monto/pr:NaN;}
+function pintarPlan(res){
+  const cont=$('plan'),p=ultimo.params;cont.replaceChildren(el('h2',{cls:'vt',text:'Tu plan del mes'}));
+  if(!res.ok){cont.append(el('section',{cls:'card err'},[el('h3',{text:'Primero hay que corregir unos datos'}),el('ul',{cls:'list'},res.errores.map(t=>el('li',{text:t}))),el('p',{cls:'soft',text:'Ve a Ajustes para arreglarlos.'})]));return;}
+  const C=res.aporte.C;
+  if(res.aporte.bloqueado){cont.append(el('section',{cls:'card'},[el('div',{style:'font-size:48px;text-align:center'},['⏸️']),el('h2',{text:'Por ahora, no compres',style:'text-align:center'}),
+    el('p',{text:'Tienes '+formatoCOP(C)+' para invertir, pero todavía no tienes tu fondo de emergencia. Ese colchón te protege: si llega un gasto inesperado no tendrás que vender tus inversiones justo cuando estén abajo.'}),
+    el('h3',{text:'Qué hacer, paso a paso'}),el('ol',{cls:'list check'},[el('li',{text:'Junta en una cuenta de ahorros entre 3 y 6 meses de tus gastos. Ejemplo: si gastas $2.000.000 al mes, guarda entre $6.000.000 y $12.000.000.'}),el('li',{text:'Mientras tanto, guarda los '+formatoCOP(C)+' de este mes. No se pierden: la app los suma cuando empieces.'}),el('li',{text:'Cuando tengas el fondo, ve a Ajustes y en "Fondo de emergencia" toca "Sí, completo".'}),el('li',{text:'Vuelve aquí: te diré exactamente cuánto comprar de cada ETF.'})]),
+    (()=>{const b=el('button',{cls:'ghost',text:'Ver cómo quedaría (Simular)',style:'width:100%'});b.onclick=()=>irA('simular');return b;})()]));return;}
+  const asig=res.aporte.asignaciones,compras=asig.filter(x=>x.montoCOP>0);
+  cont.append(el('section',{cls:'card'},[el('div',{cls:'plan-top'},[dona(compras.map(x=>({v:x.montoCOP,color:COLORES[res.activos.findIndex(a=>a.simbolo===x.simbolo)%COLORES.length]})).concat(res.aporte.efectivoSinInvertir>0?[{v:res.aporte.efectivoSinInvertir,color:'#9aa5b8'}]:[]),formatoCOP(C)),
+    el('div',{},[el('h2',{text:'Este mes inviertes '+formatoCOP(res.aporte.sumaAsignada||compras.reduce((s,x)=>s+x.montoCOP,0)),style:'margin-bottom:4px'}),el('p',{cls:'soft',text:'Se reparte para acercar cada ETF a tu meta, sin vender nada. Si una compra sale muy cara por la comisión, esa plata se guarda para el próximo mes.'})])])]));
+  const pasos=el('section',{cls:'card'},[el('h2',{text:'Paso a paso'})]);let n=0;
+  compras.forEach(x=>{const i=res.activos.findIndex(a=>a.simbolo===x.simbolo),a=res.activos[i];n++;const u=unidadesAprox(a,x.montoCOP,res.tasa);
+    pasos.append(el('div',{cls:'paso'},[el('div',{cls:'n',style:'background:'+COLORES[i%COLORES.length],text:String(n)}),el('div',{},[el('h3',{text:'Compra '+nombreDe(a.simbolo)+' ('+corto(a.simbolo)+')'}),el('div',{cls:'m',text:formatoCOP(x.montoCOP)}),
+      el('div',{cls:'soft',text:'Son unas '+N(u,u<1?4:2)+' unidades a '+MON(a)+N(a.precio)+'. Costo aproximado de la compra: '+formatoCOP(x.costo.total)+'.'}),el('div',{cls:'soft',text:'Dónde: '+dondeOperar(a.moneda,appsCat)+'.'})])]));});
+  res.aporte.excluidosPorFriccion.forEach(e=>{n++;pasos.append(el('div',{cls:'paso'},[el('div',{cls:'n',style:'background:#9aa5b8',text:String(n)}),el('div',{},[el('h3',{text:'No compres '+corto(e.simbolo)+' este mes'}),el('div',{cls:'soft',text:'Con '+formatoCOP(e.montoPropuesto)+' la comisión se llevaría el '+formatoPct(e.ratio,1)+'. Mejor juntarlo con el próximo aporte.'})])]));});
+  if(res.aporte.efectivoSinInvertir>0){n++;pasos.append(el('div',{cls:'paso'},[el('div',{cls:'n',style:'background:#9aa5b8',text:String(n)}),el('div',{},[el('h3',{text:'Guarda sin invertir'}),el('div',{cls:'m',text:formatoCOP(res.aporte.efectivoSinInvertir)}),el('div',{cls:'soft',text:'Anótalo en Ajustes como "Dinero pendiente por invertir" para que se sume el próximo mes.'})])]));}
+  n++;pasos.append(el('div',{cls:'paso'},[el('div',{cls:'n',style:'background:var(--up)',text:String(n)}),el('div',{},[el('h3',{text:'Anota tu compra'}),el('div',{cls:'soft',text:'Cuando compres, ve a Ajustes y escribe tus unidades y el precio que pagaste. Así la app sabe cómo vas.'})])]));
+  cont.append(pasos);
+}
+
+/* ================= Simulador ================= */
+const montoIn=$('monto'),slider=$('slider');let tSim=null;
+function fijarMonto(m,desde){m=Math.max(0,Math.round(m||0));$('montoG').textContent=formatoCOP(m);if(desde!=='input')montoIn.value=m?formatearTexto(String(m),0):'';if(desde!=='slider')slider.value=String(Math.min(5000000,Math.max(50000,m)));clearTimeout(tSim);tSim=setTimeout(()=>simular(m),120);}
+montoIn.addEventListener('input',()=>{montoIn.value=formatearTexto(montoIn.value,0);fijarMonto(leerTexto(montoIn.value),'input');});
+slider.addEventListener('input',()=>fijarMonto(Number(slider.value),'slider'));
+$('quick').replaceChildren(...[100000,200000,500000,1000000,2000000].map(v=>{const b=el('button',{cls:'chip',text:formatoCOP(v)});b.onclick=()=>fijarMonto(v);return b;}));
+function simular(m){
+  const out=$('simOut');if(!ultimo){out.replaceChildren(el('div',{cls:'card adv',text:'Primero deben cargar tus datos.'}));return;}
+  if(!(m>0)){out.replaceChildren(el('div',{cls:'card adv',text:'Escribe un monto en pesos, por ejemplo 200.000.'}));return;}
+  const e=structuredClone(ultimo);e.params.aporteMensualCOP=m;e.params.efectivoPendienteCOP=0;let nota=null;
+  if(e.params.fondoEmergencia!=='SI'){e.params.fondoEmergencia='SI';nota=el('div',{cls:'card adv'},[el('h3',{text:'Ojo: es una simulación'}),el('p',{text:'Hoy tu fondo de emergencia está en "Todavía no", así que la app no sugiere compras. Te muestro cómo se repartiría si ya lo tuvieras.'})]);}
+  const r=motorPuro(e);if(!r.ok){out.replaceChildren(el('section',{cls:'card err'},[el('h3',{text:'No se puede simular'}),el('ul',{cls:'list'},r.errores.map(t=>el('li',{text:t})))]));return;}
+  const comp=r.aporte.asignaciones.filter(x=>x.montoCOP>0),cost=comp.reduce((s,x)=>s+x.costo.total,0);
+  const tarjetas=comp.map(x=>{const i=r.activos.findIndex(a=>a.simbolo===x.simbolo),a=r.activos[i],u=unidadesAprox(a,x.montoCOP,r.tasa),c=COLORES[i%COLORES.length];
+    return el('div',{cls:'sim-c',style:'background:linear-gradient(135deg,'+c+','+c+'cc)'},[el('h3',{text:nombreDe(a.simbolo)}),el('div',{cls:'m',text:formatoCOP(x.montoCOP)}),el('div',{cls:'s',text:'≈ '+N(u,u<1?4:2)+' unidades · '+formatoPct(x.montoCOP/m,0)+' del total'})]);});
+  if(r.aporte.efectivoSinInvertir>0)tarjetas.push(el('div',{cls:'sim-c',style:'background:linear-gradient(135deg,#6b7689,#8b95a7)'},[el('h3',{text:'Se guarda'}),el('div',{cls:'m',text:formatoCOP(r.aporte.efectivoSinInvertir)}),el('div',{cls:'s',text:'La comisión sería muy alta para este monto'})]));
+  out.replaceChildren(...[nota,el('section',{cls:'card'},[el('div',{cls:'plan-top'},[dona(comp.map(x=>({v:x.montoCOP,color:COLORES[r.activos.findIndex(a=>a.simbolo===x.simbolo)%COLORES.length]})).concat(r.aporte.efectivoSinInvertir>0?[{v:r.aporte.efectivoSinInvertir,color:'#9aa5b8'}]:[]),formatoCOP(m)),
+    el('div',{},[el('h2',{text:'Así se repartiría',style:'margin-bottom:4px'}),el('p',{cls:'soft',text:'Costos de compra estimados: '+formatoCOP(cost)+' ('+formatoPct(cost/m,2)+' de lo que inviertes).'})])]),el('div',{cls:'sim-res',style:'margin-top:14px'},tarjetas),
+    el('p',{cls:'soft',text:'Es una simulación: no se guardó ni se compró nada.'})])].filter(Boolean));
+}
+
+/* ================= Ajustes ================= */
+const SECCIONES=[
+  ['💰','Tu dinero','Cuánto vas a invertir y si ya estás protegido.',[
+    ['aporteMensualCOP',5,'Aporte mensual','cop','La plata que piensas poner en la bolsa cada mes. Debe ser dinero que no vas a necesitar pronto.','Si cada mes te sobran $300.000 y quieres invertir $200.000, escribe 200.000.'],
+    ['efectivoPendienteCOP',6,'Dinero pendiente por invertir','cop','Plata de meses anteriores que la app te dijo guardar (por ejemplo, porque la comisión salía cara). Se suma al aporte de este mes.','Si el mes pasado guardaste $50.000, escribe 50.000. Si no, deja 0.'],
+    ['fondoEmergencia',2,'Fondo de emergencia','sino','¿Ya tienes ahorrado un colchón para imprevistos (3 a 6 meses de tus gastos) aparte de esta inversión? Mientras digas que no, la app no te sugiere comprar.','Si gastas $2.000.000 al mes y tienes $8.000.000 ahorrados aparte, ya lo tienes: elige "Sí, completo".']]],
+  ['🧭','Tu forma de invertir','Qué tanto riesgo aguantas y cuándo necesitarías la plata.',[
+    ['perfil',4,'¿Cuánta caída aguantas?','perfil','Qué tanto podrías ver bajar tu inversión sin asustarte y vender. La bolsa sube y baja; esto ayuda a que la app te avise a tiempo.','Con "Moderado", si tu inversión de $1.000.000 baja a $800.000 (-20 %) lo aguantarías sin vender.'],
+    ['horizonteAnios',3,'¿En cuántos años necesitarías esta plata?','int','El tiempo que piensas dejar el dinero invertido. Entre más tiempo, más chance de recuperarse de las caídas.','Si es para tu pensión en 15 años, escribe 15. Si es para algo en 2 años, la bolsa no es buena idea.'],
+    ['diasHisteresis',17,'Días para confirmar un aviso','int','Cuántos días hábiles seguidos debe estar desbalanceado un ETF antes de que la app te avise. Evita reaccionar a un solo mal día.','Con 3, si QQQM pesa de más lunes, martes y miércoles, el miércoles te avisa.']]],
+  ['🧾','Costos de comprar','Lo que te cobran por cada compra. Sirve para no comprar cuando sale caro.',[
+    ['comisionFijaCOP',12,'Comisión fija por compra','cop','Lo que te cobra la app de inversión cada vez que compras, sin importar el monto.','Interactive Brokers cobra mínimo cerca de 1 dólar, unos $4.000 por compra.'],
+    ['comisionPct',13,'Comisión en porcentaje','pct','Algunas apps cobran un porcentaje de lo que compras en vez de (o además de) un valor fijo.','Si cobran 0,25 % y compras $400.000, pagas $1.000.'],
+    ['spreadPct',14,'Costo de cambiar pesos a dólares','pct','Al pasar pesos a dólares te dan un poco menos de lo que dice el precio oficial. Esa diferencia es un costo.','Si el dólar está a $4.000 y te lo venden a $4.012, el costo es 0,3 %.'],
+    ['impuestoPct',15,'Impuesto sobre la ganancia','pct','Parte de la ganancia que se paga en impuestos cuando vendes. Es un estimado: confírmalo con un contador.','Si ganas $100.000 y el impuesto es 15 %, pagarías $15.000.'],
+    ['umbralFriccionPct',16,'Costo máximo que aceptas','pct','Si comprar te cuesta más que este porcentaje, la app te dice que esperes y juntes más plata.','Con 1 %, comprar $50.000 pagando $4.000 de comisión (8 %) no vale la pena; mejor juntar.']]],
+  ['⚙️','Otros','Datos de respaldo.',[
+    ['usdcopRespaldo',8,'Dólar de respaldo','cop2','El precio del dólar que se usa solo si Google no trae el del día. Actualízalo de vez en cuando.','Si el dólar hoy está a $3.430, escribe 3.430.'],
+    ['correo',18,'Correo para los avisos','txt','A dónde te llegan los resúmenes y alertas. Si lo dejas vacío, se usa el correo de tu cuenta de Google.','tunombre@gmail.com']]]];
+const AYUDA_POS={u:['Unidades que tienes','Cuántas partes del ETF tienes. Puede tener decimales porque muchas apps venden pedacitos.','Si compraste 0,5 de QQQM, escribe 0,5.'],
+  pp:['Precio promedio de compra','Lo que pagaste en promedio por cada unidad, en la moneda del ETF. Lo ves en tu app de inversión como "precio promedio" o "costo promedio".','Si compraste 1 unidad a US$ 270 y otra a US$ 280, tu promedio es US$ 275.'],
+  pm:['Precio de respaldo','El precio que usa la app si Google no trae el precio del día (pasa con los de la Bolsa de Colombia). Actualízalo cuando cambie.','Si ICOLCAP hoy vale $16.200, escribe 16.200.'],
+  w:['Tu meta','Qué parte de tu dinero quieres en este ETF. Todas las metas juntas deben sumar 100 %.','50 % en QQQM, 20 % en QQQ y 30 % en ICOLCAP suman 100 %.']};
+const form={};let quitadas=[],nuevas=[];
+function burbuja(lbl,id,txt,ej){const b=el('button',{type:'button',cls:'info','aria-label':'Qué significa '+lbl,'aria-expanded':'false',text:'i'});const bu=el('div',{cls:'burbuja',hidden:''},[txt,ej?el('em',{text:'Ejemplo: '+ej}):null]);
+  b.onclick=()=>{const ab=bu.hidden;bu.hidden=!ab;b.setAttribute('aria-expanded',String(ab));};return [el('div',{cls:'lab'},[el('label',{for:id,text:lbl}),b]),bu];}
+function campo(id,lbl,txt,ej,ctrl,extra){return el('div',{cls:'field'},[...burbuja(lbl,id,txt,ej),ctrl,extra||null]);}
+function pintarAjustes(){
+  if(!crudo)return;const p=crudo.params;quitadas=[];nuevas=[];$('formNuevo').replaceChildren();
+  $('formParams').replaceChildren(...SECCIONES.map(([ico,tit,sub,campos])=>el('div',{cls:'card'},[el('div',{cls:'sec-h'},[el('div',{cls:'ico',text:ico}),el('div',{},[el('h2',{text:tit,style:'margin:0'}),el('p',{cls:'soft',text:sub})])]),
+    el('div',{cls:'fgrid'},campos.map(([k,row,lbl,tipo,txt,ej])=>{const id='p_'+k;let c;
+      if(tipo==='sino'){c=el('div',{cls:'seg',id},[['SI','Sí, completo'],['NO','Todavía no']].map(([v,t])=>{const b=el('button',{type:'button',cls:p[k]===v?'on':'',text:t});b.onclick=()=>{[...c.children].forEach(x=>x.classList.toggle('on',x===b));form[k]=v;marcar();};return b;}));form[k]=p[k];}
+      else if(tipo==='perfil'){c=el('div',{cls:'seg seg3',id},[['CONSERVADOR','🐢 Poca','caída ~10 %'],['MODERADO','🚶 Media','caída ~20 %'],['CRECIMIENTO','🚀 Mucha','caída ~30 %']].map(([v,t,s])=>{const b=el('button',{type:'button',cls:p[k]===v?'on':''},[t,el('small',{text:s})]);b.onclick=()=>{[...c.children].forEach(x=>x.classList.toggle('on',x===b));form[k]=v;marcar();};return b;}));form[k]=p[k];}
+      else if(tipo==='txt'){c=el('input',{id,type:'email',autocomplete:'email',placeholder:'Vacío = el de tu cuenta de Google'});c.value=p[k]||'';}
+      else if(tipo==='pct')c=inputNum(id,isFinite(p[k])?Math.round(p[k]*1e6)/1e4:NaN,2,null,'%');
+      else if(tipo==='int')c=inputNum(id,p[k],0);
+      else if(tipo==='cop2')c=inputNum(id,p[k],2,'$');
+      else c=inputNum(id,p[k],0,'$');
+      return campo(id,lbl,txt,ej,c);}))])));
+  const filas=crudo.car.map((r,i)=>[r,i+2]).filter(([r])=>String(r[0]||'').trim());
+  $('formPos').replaceChildren(...filas.map(([r,fila],i)=>tarjetaPos(fila,String(r[0]).trim(),String(r[1]||'').toUpperCase(),num(r[2]),num(r[3]),num(r[4]),num(r[9]),i,false)));
+  document.querySelectorAll('#v-ajustes input').forEach(i=>i.addEventListener('input',()=>marcar()));
+  marcar(true);
+}
+function tarjetaPos(fila,s,mon,u,pp,pm,w,i,nueva){
+  const pre=mon==='USD'?'US$':'$';
+  const calc=el('div',{cls:'calc',id:'c_'+fila});
+  const q=el('button',{type:'button',cls:'quitar',text:'Quitar'});
+  const card=el('div',{cls:'pos','data-fila':String(fila),'data-sim':s,'data-mon':mon,'data-nueva':nueva?'1':''},[el('div',{cls:'pos-h'},[el('div',{cls:'t'},[avatar(s,i),el('div',{},[el('h3',{text:nombreDe(s)}),el('div',{cls:'soft',text:s+' · '+(mon==='USD'?'en dólares':'en pesos')+(nueva?' · nuevo':'')})])]),q]),
+    el('div',{cls:'fgrid'},[campo('u_'+fila,AYUDA_POS.u[0],AYUDA_POS.u[1],AYUDA_POS.u[2],inputNum('u_'+fila,u,6),calc),
+      campo('pp_'+fila,AYUDA_POS.pp[0]+' ('+pre+')',AYUDA_POS.pp[1],AYUDA_POS.pp[2],inputNum('pp_'+fila,pp,2,pre)),
+      campo('pm_'+fila,AYUDA_POS.pm[0]+' ('+pre+')',AYUDA_POS.pm[1],AYUDA_POS.pm[2],inputNum('pm_'+fila,pm,2,pre)),
+      campo('w_'+fila,AYUDA_POS.w[0],AYUDA_POS.w[1],AYUDA_POS.w[2],inputNum('w_'+fila,isFinite(w)?Math.round(w*1e6)/1e4:NaN,2,null,'%'))])]);
+  q.onclick=()=>{if(!confirmarQuitar(card))return;};
+  return card;}
+function confirmarQuitar(card){const f=Number(card.dataset.fila);if(card.dataset.nueva)nuevas=nuevas.filter(x=>x!==f);else quitadas.push(f);card.remove();marcar();return true;}
+function tasaHoy(){return (resUlt&&resUlt.tasa)||crudo.params.usdcopUsadaHoja||crudo.params.usdcopRespaldo||4000;}
+function marcar(inicial){
+  let t=0,gasto=0;const tasa=tasaHoy();
+  document.querySelectorAll('#formPos .pos').forEach(d=>{const f=d.dataset.fila;t+=valorDe('w_'+f)||0;const u=valorDe('u_'+f),pp=valorDe('pp_'+f);const c=$('c_'+f);
+    if(u>0&&pp>0){const v=u*pp*(d.dataset.mon==='USD'?tasa:1);gasto+=v;c.textContent='Pagaste aprox. '+formatoCOP(v)+(d.dataset.mon==='USD'?' (con el dólar a '+formatoCOP(tasa)+')':'');}else c.textContent=u>0?'Escribe el precio promedio para calcular cuánto pagaste.':'';});
+  const ok=Math.abs(t-100)<=0.01,sw=$('sumW');sw.textContent='Suma de tus metas: '+N(t,2)+' % '+(ok?'✅':'(debe dar 100 %)');sw.className='sum '+(ok?'good':'bad');
+  const ap=valorDe('p_aporteMensualCOP')||0,pend=valorDe('p_efectivoPendienteCOP')||0,disp=ap+pend;
+  $('avisoGasto').replaceChildren(...(gasto>disp&&disp>0?[el('div',{cls:'aviso-g',text:'⚠️ Ojo: lo que anotaste en tus inversiones suma '+formatoCOP(gasto)+' y es más de lo que tienes para invertir ('+formatoCOP(disp)+' = aporte del mes + dinero pendiente). Revisa las unidades o el precio. Si son compras de varios meses, está bien: ignora este aviso.'})]:[]));
+  $('save').disabled=!!inicial||!ok;}
+const SUGERIDOS=[['NYSEARCA:VOO','USD'],['NYSEARCA:VTI','USD'],['NYSEARCA:VT','USD'],['NYSEARCA:SCHD','USD'],['NYSEARCA:GLD','USD'],['NYSEARCA:SPY','USD'],['NYSEARCA:IVV','USD']];
+$('btnAgregar').onclick=()=>{
+  const usadas=new Set([...document.querySelectorAll('#formPos .pos')].map(d=>Number(d.dataset.fila)));const libre=[...Array(20)].map((_,i)=>i+2).find(f=>!usadas.has(f)&&!quitadas.includes(f))||[...Array(20)].map((_,i)=>i+2).find(f=>!usadas.has(f));
+  if(!libre){$('formNuevo').replaceChildren(el('p',{cls:'aviso-g',text:'Ya tienes 20 activos, el máximo.'}));return;}
+  const sym=el('input',{id:'n_sym',type:'text',placeholder:'Ejemplo: VOO o NYSEARCA:VOO',autocapitalize:'characters',autocomplete:'off'});let mon='USD';
+  const seg=el('div',{cls:'seg'},[['USD','En dólares'],['COP','En pesos (Colombia)']].map(([v,t])=>{const b=el('button',{type:'button',cls:v===mon?'on':'',text:t});b.onclick=()=>{mon=v;[...seg.children].forEach(x=>x.classList.toggle('on',x===b));};return b;}));
+  const sug=el('div',{cls:'scrollx'},SUGERIDOS.map(([s,m])=>{const b=el('button',{type:'button',cls:'chip',text:corto(s)+' · '+nombreDe(s)});b.onclick=()=>{sym.value=s;mon=m;[...seg.children].forEach((x,i)=>x.classList.toggle('on',i===0));};return b;}));
+  const msg=el('p',{cls:'soft'});
+  const ok=el('button',{type:'button',cls:'main',text:'Agregar a mi lista'});
+  ok.onclick=()=>{const s=sym.value.trim().toUpperCase().replace(/\s+/g,'');if(!/^([A-Z]{2,10}:)?[A-Z0-9.\-]{1,12}$/.test(s)){msg.textContent='Escribe el símbolo del ETF, por ejemplo VOO.';return;}
+    if([...document.querySelectorAll('#formPos .pos')].some(d=>corto(d.dataset.sim)===corto(s))){msg.textContent='Ese ETF ya está en tu lista.';return;}
+    nuevas.push(libre);quitadas=quitadas.filter(x=>x!==libre);$('formPos').append(tarjetaPos(libre,s,mon,0,0,NaN,0,$('formPos').children.length,true));
+    document.querySelectorAll('#formPos .pos:last-child input').forEach(i=>i.addEventListener('input',()=>marcar()));$('formNuevo').replaceChildren(el('p',{cls:'calc',text:'✅ Agregado. Ponle una meta (%) y ajusta las otras para que sumen 100 %. Luego toca "Guardar cambios". Los gráficos aparecen en unos minutos.'}));marcar();};
+  $('formNuevo').replaceChildren(el('div',{cls:'pos'},[el('h3',{text:'Nuevo ETF'}),el('p',{cls:'soft',text:'Toca uno de los más conocidos o escribe su símbolo (lo ves en tu app de inversión).'}),sug,
+    ...burbuja('Símbolo','n_sym','Es el nombre corto con el que la bolsa identifica al ETF. Puede llevar adelante la bolsa donde se negocia.','VOO (S&P 500), VT (todo el mundo), BVC:ICOLCAP (Colombia).'),sym,
+    el('label',{text:'¿En qué moneda se compra?',style:'font-weight:700;display:block;margin-top:8px'}),seg,msg,ok]));};
+async function guardar(){
+  const msg=$('saveMsg'),btn=$('save');btn.disabled=true;msg.replaceChildren(el('div',{cls:'card',text:'Guardando en tu hoja…'}));
+  try{
+    const col=new Array(17).fill(null);
+    for(const [,,,campos] of SECCIONES)for(const [k,row,lbl,tipo] of campos){const id='p_'+k;let v;
+      if(tipo==='sino'||tipo==='perfil')v=form[k];else if(tipo==='txt')v=$(id).value.trim();
+      else{const x=valorDe(id);if(!isFinite(x)||x<0)throw new Error('Revisa el campo "'+lbl+'": debe ser un número mayor o igual a cero.');v=tipo==='pct'?x/100:x;}
+      col[row-2]=v;}
+    const pos=[...document.querySelectorAll('#formPos .pos')].map(d=>{const f=d.dataset.fila,nom=d.querySelector('h3').textContent,g=(i,o)=>{const x=valorDe(i+f);if(!isFinite(x)){if(o)return 0;throw new Error('Revisa los datos de '+nom+'.');}if(x<0)throw new Error('Revisa los datos de '+nom+'.');return x;};
+      const o={fila:Number(f),valores:[g('u_',1),g('pp_',1),g('pm_',1),g('w_')/100]};if(d.dataset.nueva){o.simbolo=d.dataset.sim;o.moneda=d.dataset.mon;}return o;});
+    quitadas.forEach(f=>pos.push({fila:f,simbolo:'',moneda:'',valores:[0,0,0,0]}));
+    await guardarEnHoja({param:col,pos});
+    msg.replaceChildren(el('div',{cls:'card',style:'border-color:var(--up)'},[el('h3',{text:'✅ Listo, tu hoja quedó actualizada'}),el('p',{cls:'soft',text:'Recalculé todo con tus datos nuevos.'})]));
+    await cargar();
+  }catch(e){msg.replaceChildren(el('div',{cls:'card err'},[el('h3',{text:'No se guardó'}),el('p',{text:e&&e.code?textoError(e):(e&&e.message)||String(e)})]));btn.disabled=false;}
+}
+$('save').addEventListener('click',guardar);
+
+/* ================= Glosario ================= */
+const GLOSARIO=[
+ ['Lo básico','ETF','Una canasta de muchas empresas que compras como si fuera una sola acción. En vez de escoger empresas una por una, compras un pedacito de todas.','Con 1 unidad de QQQM tienes un pedacito de Apple, Microsoft, Nvidia, Amazon y otras 96 empresas.'],
+ ['Lo básico','Acción','Un pedacito de una empresa. Si a la empresa le va bien con los años, tu pedacito suele valer más.','Si compras 1 acción de Apple, eres dueño de una parte diminuta de Apple.'],
+ ['Lo básico','Unidad','Cada "pedazo" del ETF que compras. Muchas apps te dejan comprar fracciones.','Si QQQM vale US$ 280 y pones US$ 70, compras 0,25 unidades.'],
+ ['Lo básico','Cartera','Todo lo que tienes invertido junto.','Si tienes QQQM y ICOLCAP, esa es tu cartera.'],
+ ['Lo básico','Aporte','La plata nueva que pones cada mes.','Si cada mes inviertes $200.000, tu aporte es $200.000.'],
+ ['Lo básico','Fondo de emergencia','Ahorro aparte para imprevistos, de 3 a 6 meses de tus gastos. Se guarda en una cuenta segura, no en la bolsa.','Si gastas $2.000.000 al mes, tu fondo debería estar entre $6.000.000 y $12.000.000.'],
+ ['Tu plan','Meta (peso objetivo)','Qué parte de tu dinero quieres en cada ETF. Las metas juntas suman 100 %.','50 % QQQM + 20 % QQQ + 30 % ICOLCAP = 100 %.'],
+ ['Tu plan','Peso','Qué parte de tu cartera es cada ETF hoy. Cambia cuando los precios suben o bajan.','Si tu cartera vale $1.000.000 y QQQM vale $600.000, QQQM pesa 60 %.'],
+ ['Tu plan','Zona tranquila (margen)','Qué tanto se puede alejar un ETF de tu meta sin que la app te avise. Es 5 puntos o la cuarta parte de tu meta, lo que sea menor.','Con meta 20 %, la zona va de 15 % a 25 %.'],
+ ['Tu plan','Rebalancear','Volver a acercar tu cartera a tus metas. Esta app lo hace con tus aportes nuevos, sin vender, para no pagar comisiones ni impuestos.','Si QQQM pesa de más, el aporte del mes va a los otros ETF.'],
+ ['Tu plan','Días de confirmación','La app espera varios días hábiles seguidos antes de avisarte, para no reaccionar a un solo mal día.','Con 3 días: lunes, martes y miércoles fuera de la zona → aviso el miércoles.'],
+ ['Precios','Precio promedio de compra','Lo que pagaste en promedio por cada unidad.','Compraste 1 a US$ 270 y 1 a US$ 280: promedio US$ 275.'],
+ ['Precios','Promedio de 200 días','El precio promedio de casi un año de bolsa. Sirve como referencia de "precio normal", no predice nada.','Si hoy está muy por encima de ese promedio, ha subido rápido.'],
+ ['Precios','Máximo del año','El precio más alto del último año.','Si el máximo fue US$ 300 y hoy está en US$ 270, está 10 % abajo.'],
+ ['Precios','Caída desde el máximo','Cuánto ha bajado desde su precio más alto del año.','De US$ 300 a US$ 240 es una caída de 20 %.'],
+ ['Precios','Volatilidad','Qué tanto sube y baja el precio. Más alta = más sustos en el camino.','Un ETF con 30 % de volatilidad se mueve mucho más que uno con 10 %.'],
+ ['Precios','Puntaje Z','Qué tan raro está el precio hoy comparado con lo normal. Más de 2 o menos de -2 pasa pocas veces.','Z = 2,5 quiere decir que el precio está inusualmente alto frente a su promedio.'],
+ ['Costos','Comisión','Lo que te cobra la app de inversión por comprar o vender.','Si cobran $4.000 por compra y compras $400.000, pagas 1 %.'],
+ ['Costos','Fricción','Todo lo que pierdes al comprar: comisión, cambio de pesos a dólares e impuestos. La app evita compras con fricción alta.','Comprar $50.000 con $4.000 de comisión es 8 % de fricción: muy caro.'],
+ ['Costos','Spread cambiario','La diferencia entre el dólar oficial y el que te venden.','Dólar oficial $4.000, te lo venden a $4.012: spread de 0,3 %.'],
+ ['El mercado','S&P 500','Las 500 empresas más grandes de Estados Unidos. Se usa para saber cómo va la bolsa de EE. UU.','SPY y VOO son ETF que siguen al S&P 500.'],
+ ['El mercado','Nasdaq 100','Las 100 empresas más grandes de la bolsa Nasdaq, muchas de tecnología.','QQQ y QQQM siguen al Nasdaq 100.'],
+ ['El mercado','COLCAP / ICOLCAP','Las empresas más grandes de la Bolsa de Colombia. ICOLCAP es el ETF que las agrupa.','Incluye empresas como Ecopetrol, Bancolombia e ISA.'],
+ ['El mercado','Dividendo','Parte de las ganancias que una empresa reparte a sus dueños.','Si un ETF paga 2 % al año y tienes $1.000.000, recibirías unos $20.000.']];
+function pintarGlosario(f){f=(f||'').toLowerCase();const out=[];let cat='';
+  GLOSARIO.filter(g=>!f||(g[1]+' '+g[2]+' '+g[3]).toLowerCase().includes(f)).forEach(([c,t,d,e])=>{if(c!==cat){cat=c;out.push(el('p',{cls:'gcat',text:c}));}out.push(el('div',{cls:'gl'},[el('h3',{text:t}),el('p',{text:d,style:'margin:4px 0'}),el('div',{cls:'ej'},[el('b',{text:'Ejemplo: '}),e])]));});
+  $('glosario').replaceChildren(...(out.length?out:[el('p',{cls:'soft',text:'No encontré esa palabra.'})]));}
+$('buscaG').addEventListener('input',e=>pintarGlosario(e.target.value));pintarGlosario('');
+
+/* ================= Carga ================= */
+function amable(t){return String(t)
+  .replace(/Fila \d+ \((?:BVC:)?([^)]+)\): se usa precio MANUAL de respaldo\. Verifica que esté actualizado\./,'$1: Google no da su precio en vivo, así que uso el "precio de respaldo" que tienes en Ajustes. Revisa de vez en cuando que esté al día.')
+  .replace(/cambia "?Fondo_Emergencia_Completo"? a SI/,'márcalo como "Sí, completo" en Ajustes')
+  .replace(/"?Efectivo_Pendiente_COP"?/g,'"Dinero pendiente por invertir" (en Ajustes)')
+  .replace(/"?Fondo_Emergencia_Completo"?/g,'"Fondo de emergencia" (en Ajustes)');}
+function pintar(res,log,fecha,brokers){
+  $('estado').replaceChildren();resUlt=res;
+  (res.activos||[]).forEach(a=>{const o=ultimo.activos.find(x=>x.simbolo===a.simbolo);if(o)a.precioPromedio=o.precioPromedio;});
+  const avisos=[].concat(res.errores.map(t=>['err',t]),res.mensajesGlobales.map(t=>['adv',t]),res.advertencias.map(t=>['adv',t]));
+  if(avisos.length)$('estado').append(el('section',{cls:'card '+(res.errores.length?'err':'adv')},[el('h3',{text:res.errores.length?'Hay datos por corregir':'Para tener en cuenta'}),el('ul',{cls:'list'},avisos.map(x=>el('li',{text:amable(x[1])})))]));
+  pintarCinta(res);pintarInicio(res);pintarActivos(res);pintarPlan(res);
   $('log').replaceChildren(...(log.length?log.slice().reverse().map(r=>el('div',{cls:'log'},[el('span',{cls:r[3]==='OK'?'ok':'no',text:r[3]==='OK'?'OK':r[3]}),el('span',{text:String(r[0]).replace(' COT (UTC-5)','')+' · '+String(r[2]).replace('_',' ').toLowerCase()+' · huella '+String(r[7]||'').slice(0,10)+'…'})])):[el('p',{cls:'soft',text:'Todavía no hay registros.'})]));
   $('brokers').replaceChildren(...brokers.filter(b=>b[0]).map(b=>el('div',{cls:'broker'},[el('h3',{text:b[0]}),el('div',{cls:'soft',text:[b[1],b[2]].filter(Boolean).join(' · ')}),el('p',{text:'Comisión: '+(b[4]||'N/D')}),el('p',{cls:'soft',text:(b[6]||'')+(b[9]?' '+b[9]:'')}),/^https:\/\//.test(b[8]||'')?el('a',{href:b[8],target:'_blank',rel:'noopener',text:'Verificar en la fuente oficial'}):null])));
-  $('sim').disabled=false;
-  ruta();
+  irA(vistaActual);fijarMonto(leerTexto(montoIn.value)||ultimo.params.aporteMensualCOP||200000);
 }
-function fechaISO(t){const d=new Date(t);return d.getUTCFullYear()+'-'+String(d.getUTCMonth()+1).padStart(2,'0')+'-'+String(d.getUTCDate()).padStart(2,'0');}
-function planCard(r,titulo){
-  if(!r.ok)return el('section',{cls:'card err'},[el('h3',{text:'No se puede calcular el plan'}),el('ul',{cls:'list'},r.errores.map(t=>el('li',{text:t})))]);
-  if(r.aporte.bloqueado)return el('section',{cls:'card adv'},[el('h3',{text:'Compras en pausa'}),el('p',{text:textoLiquidez()})]);
-  const max=Math.max(1,...r.aporte.asignaciones.map(x=>x.montoCOP),r.aporte.efectivoSinInvertir);
-  const filas=r.aporte.asignaciones.map(x=>el('div',{cls:'bar3'},[el('div',{cls:'row'},[el('span',{text:corto(x.simbolo)}),el('span',{text:x.montoCOP>0?formatoCOP(x.montoCOP):'No comprar'})]),el('div',{cls:'track'},[el('div',{cls:'fill',style:'width:'+(x.montoCOP/max*100)+'%'})]),
-    el('div',{cls:'soft',text:x.montoCOP>0?'Costo estimado '+formatoCOP(x.costo.total)+' ('+formatoPct(x.costo.ratio,2)+')':(r.aporte.excluidosPorFriccion.find(e=>e.simbolo===x.simbolo)?'La comisión sería muy alta para un monto tan pequeño':'Ya está en su meta')})]));
-  if(r.aporte.efectivoSinInvertir>0)filas.push(el('div',{cls:'bar3'},[el('div',{cls:'row'},[el('span',{text:'Guardar sin invertir'}),el('span',{text:formatoCOP(r.aporte.efectivoSinInvertir)})]),el('div',{cls:'track'},[el('div',{cls:'fill g',style:'width:'+(r.aporte.efectivoSinInvertir/max*100)+'%'})]),el('div',{cls:'soft',text:'Súmalo el próximo mes en "Efectivo_Pendiente_COP" de tu hoja.'})]));
-  return el('section',{cls:'card'},[el('h3',{text:titulo}),el('p',{cls:'soft',text:'Se reparte para acercar cada activo a su meta sin vender nada. Lo que la comisión haría muy caro se guarda.'})].concat(filas));
-}
+function redibujar(){if(!resUlt)return;if(vistaActual==='inicio'){dibujarMercado();dibujarComp();}if(vistaActual==='activos')pintarActivos(resUlt);}
+let rzT=null;new ResizeObserver(()=>{clearTimeout(rzT);rzT=setTimeout(redibujar,150);}).observe(document.querySelector('main'));
 
-/* ---------- Modo Google: registro diario (para contar los días de confirmación) ---------- */
 async function sha(t){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');}
 async function registrarDia(res,e,log){
   if(!res.ok||!esDiaHabil(e.fechaISO))return;
@@ -420,43 +739,37 @@ async function registrarDia(res,e,log){
   const id=(crypto.randomUUID?crypto.randomUUID():String(Date.now()));
   await MiGoogle.agregarLog([ahora+' COT (UTC-5)',id,'DIARIA','OK','app',hEst,prev,cadena,String(res.tasa),JSON.stringify(precios),JSON.stringify(senales),motivos.join(' || ')]);
 }
-async function empezarGoogle(btn,msg){
-  btn.disabled=true;msg.textContent='Abriendo Google…';
+async function empezarGoogle(btn,msg){btn.disabled=true;msg.textContent='Abriendo Google…';
   try{await MiGoogle.empezar(t=>{msg.textContent=t;});msg.textContent='¡Listo! Cargando tu cartera…';await cargar();}
-  catch(e){msg.textContent=(e&&e.message)||String(e);btn.disabled=false;}
-}
-function mostrarSesion(){
-  const b=el('button',{type:'button',cls:'instalarYa',text:'Continuar con Google'}),m=el('p',{cls:'soft'});
+  catch(e){msg.textContent=(e&&e.message)||String(e);btn.disabled=false;}}
+function mostrarSesion(){const b=el('button',{type:'button',cls:'instalarYa',text:'Continuar con Google'}),m=el('p',{cls:'soft'});
   b.onclick=async()=>{b.disabled=true;m.textContent='Abriendo Google…';try{await MiGoogle.entrar(false);await cargar();}catch(e){m.textContent=e.message;b.disabled=false;}};
   $('estado').replaceChildren(el('section',{cls:'card'},[el('h3',{text:'👋 Hola de nuevo'}),el('p',{text:'Por seguridad, Google pide confirmar que eres tú. Es un toque.'}),b,m]));}
 function mostrarConectar(){
-  const inp=el('input',{type:'url',placeholder:'Pega aquí tu enlace de conexión',id:'pegaCon',style:'width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);font:inherit;margin:8px 0'});
+  const inp=el('input',{type:'url',placeholder:'Pega aquí tu enlace de conexión',id:'pegaCon'});
   const btn=el('button',{type:'button',cls:'chip',text:'Conectar'});const msg=el('p',{cls:'soft'});
-  btn.onclick=()=>{const c=conexionDesdeTexto(inp.value);if(!c){msg.textContent='Ese enlace no sirve. Debe ser el que te dio el botón "Abrir mi app" o el de tu correo.';return;}localStorage.setItem(CLAVE_CONEXION,JSON.stringify(c));cargar();};
+  btn.onclick=()=>{const c=conexionDesdeTexto(inp.value);if(!c){msg.textContent='Ese enlace no sirve. Debe ser el enlace de conexión que te enviaron.';return;}localStorage.setItem(CLAVE_CONEXION,JSON.stringify(c));cargar();};
   const partes=[];
-  if(MiGoogle.disponible()){
-    const g=el('button',{type:'button',cls:'instalarYa',text:'Empezar con Google'}),gm=el('p',{cls:'soft'});g.onclick=()=>empezarGoogle(g,gm);
-    partes.push(el('section',{cls:'card'},[el('h3',{text:'👋 Bienvenido a Mi Cartera'}),
-      el('p',{text:'Toca el botón, elige tu cuenta de Google y acepta. La app crea tu propia hoja "Mi Cartera" en tu Google Drive y queda lista.'}),
-      el('p',{cls:'soft',text:'Tus datos quedan en tu Drive: nadie más los ve, ni siquiera quien te pasó la app. La app solo puede abrir los archivos que ella misma crea.'}),g,gm]));
-  }
-  partes.push(el('section',{cls:'card'},[el('details',MiGoogle.disponible()?{}:{open:''},[el('summary',{text:'🔌 ¿Tienes un enlace de conexión?'}),
-    el('p',{cls:'soft',text:'Si alguien te envió un enlace de conexión, ábrelo en este celular o pégalo aquí:'}),inp,btn,msg])]));
+  if(MiGoogle.disponible()){const g=el('button',{type:'button',cls:'instalarYa',text:'Empezar con Google'}),gm=el('p',{cls:'soft'});g.onclick=()=>empezarGoogle(g,gm);
+    partes.push(el('section',{cls:'card'},[el('h3',{text:'👋 Bienvenido a Mi Cartera'}),el('p',{text:'Toca el botón, elige tu cuenta de Google y acepta. La app crea tu propia hoja "Mi Cartera" en tu Google Drive y queda lista.'}),
+      el('p',{cls:'soft',text:'Tus datos quedan en tu Drive: nadie más los ve, ni siquiera quien te pasó la app. La app solo puede abrir los archivos que ella misma crea.'}),g,gm]));}
+  partes.push(el('section',{cls:'card'},[el('details',MiGoogle.disponible()?{}:{open:''},[el('summary',{text:'🔌 ¿Tienes un enlace de conexión?'}),el('p',{cls:'soft',text:'Si alguien te envió un enlace de conexión, ábrelo en este celular o pégalo aquí:'}),inp,btn,msg])]));
   $('estado').replaceChildren(...partes);}
 function mostrarError(msg){$('estado').replaceChildren(el('section',{cls:'card err'},[el('h3',{text:'No pude leer tu hoja'}),el('p',{text:msg})]));}
 function textoError(e){const c=e&&e.code;
   if(c==='google')return 'Google respondió: '+e.message;
-  if(c==='clave')return 'La conexión de este celular ya no es válida. Abre de nuevo tu enlace de conexión (te llega al correo si abres el enlace de tu app web).';
-  return 'Error: '+((e&&e.message)||String(e));}
+  if(c==='clave')return 'La conexión de este celular ya no es válida. Pide de nuevo tu enlace de conexión.';
+  return (e&&e.message)||String(e);}
 
 async function cargar(){
   $('upd').disabled=true;
   try{
     if(!modo()){mostrarConectar();return;}
     $('enviarCelP').hidden=modo()!=='script';
-    const [par,car,log,gra,apps,news]=await leerVarios(['Parametros!A2:B18','Cartera!A2:R21','@log8','Graficos!A1:R400','Apps_Inversion!A2:J12','Noticias!A2:F20']);
+    const [par,car,log,gra,apps,news,mer]=await leerVarios(['Parametros!A2:B18','Cartera!A2:R21','@log8','Graficos!A1:BD400','Apps_Inversion!A2:J12','Noticias!A2:F20','Mercado!A2:D12']);
     const fecha=hoy(),params=armarParams(par),activos=armarActivos(car);
-    series=armarSeries(gra);appsCat=apps.filter(b=>b[0]).map(b=>({nombre:String(b[0]).trim(),moneda:String(b[7]||'').trim().toUpperCase()}));crudo={params,car};
+    series=armarSeries(gra);mercado=(mer||[]).filter(r=>r[0]).map(r=>({sym:String(r[0]).trim(),nombre:String(r[1]||corto(r[0])),precio:num(r[2]),chg:num(r[3])}));
+    appsCat=apps.filter(b=>b[0]).map(b=>({nombre:String(b[0]).trim(),moneda:String(b[7]||'').trim().toUpperCase()}));crudo={params,car};
     ultimo={params,activos,histPrev:histDesdeLog(log,activos,fecha),series:{},fechaISO:fecha};
     const res=motorPuro(ultimo);
     pintar(res,log,fecha,apps);pintarAjustes();pintarNoticias(news);
@@ -464,84 +777,11 @@ async function cargar(){
   }catch(e){if(e&&e.code==='sin_conexion')mostrarConectar();else if(e&&e.code==='google_sesion')mostrarSesion();else if(e&&e.code==='google_sin_hoja'){MiGoogle.salir();mostrarConectar();}else mostrarError(textoError(e));}
   finally{$('upd').disabled=false;}
 }
-
-function pintarNoticias(rows){
-  const ok=(rows||[]).filter(r=>r[2]&&/^https:\/\//.test(r[4]||''));
-  $('news').replaceChildren(...(ok.length?ok.map(r=>el('div',{cls:'nw'},[el('a',{href:r[4],target:'_blank',rel:'noopener',text:r[2]}),el('div',{text:(r[3]||'Fuente')+' · '+r[1]+' · '+r[5]})])):[el('p',{cls:'soft',text:'Las noticias aparecen aquí desde la mañana siguiente a que actives el correo diario.'})]));
-}
-
-/* ---------- Ajustes: escribir en la hoja ---------- */
-const CAMPOS=[
-  ['fondoEmergencia',2,'Fondo de emergencia completo','¿Ya tienes ahorrados de 3 a 6 meses de gastos aparte? Con NO, la app no sugiere compras.','sino'],
-  ['aporteMensualCOP',5,'Aporte mensual (pesos)','Cuánto piensas invertir cada mes.','cop'],
-  ['efectivoPendienteCOP',6,'Dinero pendiente por invertir (pesos)','Lo que la app te dijo guardar en meses anteriores.','cop'],
-  ['perfil',4,'Cuánta caída aguantas','Conservador unos 10 %, moderado unos 20 %, crecimiento unos 30 %.','perfil'],
-  ['horizonteAnios',3,'Horizonte (años)','En cuántos años podrías necesitar este dinero.','num'],
-  ['usdcopRespaldo',8,'Dólar de respaldo (pesos)','Se usa solo si Google no entrega el dólar en vivo.','num'],
-  ['comisionFijaCOP',12,'Comisión fija por orden (pesos)','En IBKR el mínimo es cerca de USD 1.','cop'],
-  ['comisionPct',13,'Comisión porcentual (%)','Ejemplo: 0,25.','pct'],
-  ['spreadPct',14,'Costo de cambio de moneda (%)','Lo que pierdes al pasar pesos a dólares.','pct'],
-  ['impuestoPct',15,'Impuesto estimado sobre ganancias (%)','Confírmalo con un contador.','pct'],
-  ['umbralFriccionPct',16,'Costo máximo aceptable por compra (%)','Si cuesta más, la app dice esperar.','pct'],
-  ['diasHisteresis',17,'Días para confirmar una alerta','Días hábiles seguidos antes de avisarte.','num'],
-  ['correo',18,'Correo para los avisos','Vacío = el correo de tu cuenta de Google.','txt']];
-const form={};
-function campo(id,lbl,ayuda,ctrl){return el('div',{cls:'field'},[el('label',{for:id,text:lbl}),ctrl,el('small',{text:ayuda})]);}
-function inputNum(id,v,step){const i=el('input',{id,type:'number',step:step||'any',inputmode:'decimal'});if(isFinite(v))i.value=String(v);return i;}
-function pintarAjustes(){
-  if(!crudo)return;const p=crudo.params;
-  $('formParams').replaceChildren(el('div',{cls:'fgrid'},CAMPOS.map(([k,row,lbl,ayuda,tipo])=>{const id='p_'+k;let c;
-    if(tipo==='sino'){c=el('div',{cls:'seg',id},['SI','NO'].map(v=>{const b=el('button',{type:'button',cls:p[k]===v?'on':'',text:v==='SI'?'Sí, completo':'Todavía no'});b.onclick=()=>{[...c.children].forEach(x=>x.classList.toggle('on',x===b));form[k]=v;marcar(false);};return b;}));form[k]=p[k];}
-    else if(tipo==='perfil'){c=el('select',{id},['CONSERVADOR','MODERADO','CRECIMIENTO'].map(v=>{const o=el('option',{value:v,text:v.charAt(0)+v.slice(1).toLowerCase()});if(p[k]===v)o.selected=true;return o;}));}
-    else if(tipo==='txt'){c=el('input',{id,type:'email',autocomplete:'email'});c.value=p[k]||'';}
-    else if(tipo==='pct')c=inputNum(id,isFinite(p[k])?Math.round(p[k]*1e6)/1e4:NaN);
-    else c=inputNum(id,p[k],tipo==='cop'?'1000':'any');
-    return campo(id,lbl,ayuda,c);})));
-  const filas=crudo.car.filter(r=>String(r[0]||'').trim());
-  $('formPos').replaceChildren(...filas.map((r,i)=>{const s=String(r[0]).trim(),fila=crudo.car.indexOf(r)+2;
-    return el('div',{cls:'pos','data-fila':String(fila)},[el('h3',{text:corto(s)+' · '+String(r[1]||'')}),el('div',{cls:'fgrid'},[
-      campo('u_'+fila,'Unidades que tienes','Puede tener decimales, por ejemplo 0,15.',inputNum('u_'+fila,num(r[2]))),
-      campo('pp_'+fila,'Precio promedio de compra ('+String(r[1]||'')+')','Lo que pagaste en promedio por unidad.',inputNum('pp_'+fila,num(r[3]))),
-      campo('pm_'+fila,'Precio manual de respaldo','Se usa si Google no trae el precio en vivo.',inputNum('pm_'+fila,num(r[4]))),
-      campo('w_'+fila,'Meta (% de tu cartera)','Todas las metas deben sumar 100.',inputNum('w_'+fila,isFinite(num(r[9]))?Math.round(num(r[9])*1e6)/1e4:NaN))])]);}),
-    el('p',{cls:'sum',id:'sumW'}));
-  document.querySelectorAll('#v-ajustes input,#v-ajustes select').forEach(i=>{i.addEventListener('input',()=>marcar());i.addEventListener('change',()=>marcar());});
-  marcar(true);
-}
-function sumaMetas(){let t=0;document.querySelectorAll('#formPos [id^="w_"]').forEach(i=>{t+=Number(i.value)||0;});return t;}
-function marcar(inicial){const t=sumaMetas(),ok=Math.abs(t-100)<=0.01,sw=$('sumW');if(sw){sw.textContent='Suma de metas: '+N(t,2)+' % '+(ok?'(correcto)':'(debe ser 100 %)');sw.className='sum '+(ok?'good':'bad');}
-  $('save').disabled=!!inicial||!ok;}
-async function guardar(){
-  const msg=$('saveMsg'),btn=$('save');btn.disabled=true;msg.replaceChildren(el('div',{cls:'card',text:'Guardando en tu hoja…'}));
-  try{
-    const col=new Array(17).fill(null);
-    for(const [k,row,lbl,,tipo] of CAMPOS){const id='p_'+k;let v;
-      if(tipo==='sino')v=form[k];else if(tipo==='perfil')v=$(id).value;else if(tipo==='txt')v=$(id).value.trim();
-      else{const x=Number($(id).value);if($(id).value===''||!isFinite(x)||x<0)throw new Error('Revisa el campo "'+lbl+'": debe ser un número mayor o igual a cero.');v=tipo==='pct'?x/100:x;}
-      col[row-2]=[v];}
-    const param=col.map(x=>x?x[0]:null);
-    const pos=[...document.querySelectorAll('#formPos .pos')].map(d=>{const f=d.getAttribute('data-fila'),g=i=>{const v=$(i+f).value;const x=Number(v);if(v===''||!isFinite(x)||x<0)throw new Error('Revisa los datos de '+d.querySelector('h3').textContent+'.');return x;};
-      return {fila:Number(f),valores:[g('u_'),g('pp_'),g('pm_'),g('w_')/100]};});
-    await api({a:'guardar',d:JSON.stringify({param,pos})});
-    msg.replaceChildren(el('div',{cls:'card',style:'border-color:var(--up)'},[el('h3',{text:'Listo, tu hoja quedó actualizada'}),el('p',{cls:'soft',text:'Recalculé todo con tus datos nuevos.'})]));
-    await cargar();
-  }catch(e){msg.replaceChildren(el('div',{cls:'card err'},[el('h3',{text:'No se guardó'}),el('p',{text:e&&e.code?textoError(e):(e&&e.message)||String(e)})]));btn.disabled=false;}
-}
-$('save').addEventListener('click',guardar);
-
-/* ---------- Simulador ---------- */
-const montoIn=$('monto');
-montoIn.addEventListener('input',()=>{const d=montoIn.value.replace(/\D/g,'');montoIn.value=d?N(Number(d),0):'';});
-$('quick').replaceChildren(...[100000,200000,500000,1000000].map(v=>{const b=el('button',{cls:'chip',text:formatoCOP(v)});b.onclick=()=>{montoIn.value=N(v,0);simular();};return b;}));
-function simular(){
-  const out=$('simOut'),m=Number(montoIn.value.replace(/\D/g,''));
-  if(!ultimo){out.replaceChildren(el('div',{cls:'card adv',text:'Primero deben cargar tus datos.'}));return;}
-  if(!(m>0)){out.replaceChildren(el('div',{cls:'card adv',text:'Escribe un monto en pesos mayor que cero, por ejemplo 200.000.'}));return;}
-  const e=structuredClone(ultimo);e.params.aporteMensualCOP=m;e.params.efectivoPendienteCOP=0;
-  out.replaceChildren(planCard(motorPuro(e),'Si inviertes '+formatoCOP(m)+' hoy'),el('p',{cls:'soft',text:'Es una simulación: no se guardó ni se compró nada.'}));
-}
-$('sim').addEventListener('click',simular);
+function pintarNoticias(rows){const ok=(rows||[]).filter(r=>r[2]&&/^https:\/\//.test(r[4]||''));
+  $('news').replaceChildren(...(ok.length?ok.map(r=>el('div',{cls:'nw'},[el('a',{href:r[4],target:'_blank',rel:'noopener',text:r[2]}),el('div',{text:(r[3]||'Fuente')+' · '+r[1]+' · '+r[5]})])):[el('p',{cls:'soft',text:'Las noticias aparecen aquí cada mañana.'})]));}
 $('upd').addEventListener('click',cargar);
+
+/* ================= Instalar y conexión ================= */
 let avisoInstalar=null;
 const esCel=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent),esIOS=/iPhone|iPad|iPod/i.test(navigator.userAgent);
 const instalada=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
@@ -559,21 +799,18 @@ $('enviarCel').addEventListener('click',async()=>{const m=$('enviarMsg'),b=$('en
   if(!leerConexion()){m.textContent='Primero conecta tu hoja en este aparato.';return;}
   b.disabled=true;m.textContent='Enviando…';
   try{await api({a:'enviarEnlace'});m.textContent='✅ Listo. Abre en tu celular el correo "Abre este correo en tu celular" y toca el botón.';}
-  catch(e){m.textContent=textoError(e);}
-  finally{b.disabled=false;}});
+  catch(e){m.textContent=textoError(e);}finally{b.disabled=false;}});
 refrescarInstalar();
 $('desconectar').addEventListener('click',()=>{localStorage.removeItem(CLAVE_CONEXION);MiGoogle.salir();mostrarConectar();irA('inicio');});
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 
-/* ---------- Efecto 3D de la tarjeta principal ---------- */
+/* Tarjeta 3D */
 const hero=$('hero');
 if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
-  hero.addEventListener('pointermove',e=>{const b=hero.getBoundingClientRect(),x=(e.clientX-b.left)/b.width-.5,y=(e.clientY-b.top)/b.height-.5;hero.style.transform='rotateY('+(x*14)+'deg) rotateX('+(-y*12)+'deg)';});
-  hero.addEventListener('pointerleave',()=>{hero.style.transform='rotateX(6deg)';});
-  hero.style.transform='rotateX(6deg)';
-}
+  hero.addEventListener('pointermove',e=>{const b=hero.getBoundingClientRect(),x=(e.clientX-b.left)/b.width-.5,y=(e.clientY-b.top)/b.height-.5;hero.style.transform='rotateY('+(x*10)+'deg) rotateX('+(-y*8)+'deg)';});
+  hero.addEventListener('pointerleave',()=>{hero.style.transform='rotateX(4deg)';});hero.style.transform='rotateX(4deg)';}
 
-ruta();
+irA('inicio');
 cargar();
 }
 </script>

@@ -84,7 +84,7 @@ var MiGoogle = (function () {
       return pedir(SHEETS + id + '/values:batchUpdate', { method: 'POST', body: JSON.stringify({ valueInputOption: 'USER_ENTERED', data: P.valores() }) });
     }).then(function () {
       return pedir(SHEETS + id + ':batchUpdate', { method: 'POST', body: JSON.stringify({ requests: P.formatos() }) });
-    }).then(function () { return id; });
+    }).then(function () { localStorage.setItem('miCartera.plantilla.' + id, String(P.VERSION)); return id; });
   }
 
   /** Flujo completo del botón "Empezar con Google". */
@@ -100,8 +100,24 @@ var MiGoogle = (function () {
     });
   }
 
+  /** Hojas creadas con la plantilla 1: agrega Mercado y gráficos para 10 activos. */
+  function migrar(id) {
+    var P = window.PLANTILLA_CARTERA, k = 'miCartera.plantilla.' + id;
+    if (Number(localStorage.getItem(k) || 1) >= P.VERSION) return Promise.resolve();
+    return pedir(SHEETS + id + '?fields=sheets.properties(sheetId,title)').then(function (j) {
+      var ids = {}; (j.sheets || []).forEach(function (h) { ids[h.properties.title] = h.properties.sheetId; });
+      if (ids.Graficos === undefined) return;
+      var m = P.migracionV2(ids);
+      return pedir(SHEETS + id + ':batchUpdate', { method: 'POST', body: JSON.stringify({ requests: m.requests }) })
+        .then(function () { return pedir(SHEETS + id + '/values:batchUpdate', { method: 'POST', body: JSON.stringify({ valueInputOption: 'USER_ENTERED', data: m.data }) }); });
+    }).then(function () { localStorage.setItem(k, String(P.VERSION)); });
+  }
+
   function leer(rangos) {
     var id = estado().id;
+    return migrar(id).then(function () { return leer2(id, rangos); });
+  }
+  function leer2(id, rangos) {
     var reales = rangos.map(function (r) { return r === '@log8' ? "'Log_Auditoría'!A2:L" : r; });
     var url = SHEETS + id + '/values:batchGet?valueRenderOption=FORMATTED_VALUE&' + reales.map(function (r) { return 'ranges=' + rangoUrl(r); }).join('&');
     return pedir(url).then(function (j) {
@@ -118,6 +134,8 @@ var MiGoogle = (function () {
     var id = estado().id, data = [];
     d.param.forEach(function (v, i) { if (v !== null && v !== undefined) data.push({ range: 'Parametros!B' + (i + 2), values: [[v]] }); });
     (d.pos || []).forEach(function (x) {
+      if (x.simbolo !== undefined) data.push({ range: 'Cartera!A' + x.fila + ':B' + x.fila, values: [[x.simbolo, x.simbolo ? x.moneda : '']] });
+      if (x.simbolo === '') { data.push({ range: 'Cartera!C' + x.fila + ':E' + x.fila, values: [['', '', '']] }); data.push({ range: 'Cartera!J' + x.fila, values: [['']] }); return; }
       data.push({ range: 'Cartera!C' + x.fila + ':E' + x.fila, values: [x.valores.slice(0, 3)] });
       data.push({ range: 'Cartera!J' + x.fila, values: [[x.valores[3]]] });
     });
