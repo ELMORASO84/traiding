@@ -159,7 +159,17 @@ svg.ch{width:100%;display:block;touch-action:pan-y;overflow:visible}
 .check li{margin:8px 0}
 .monto-g{font:800 clamp(34px,9vw,46px) Manrope,sans-serif;text-align:center;margin:6px 0;color:var(--navy)}
 @media (prefers-color-scheme:dark){.monto-g{color:var(--gold2)}}
-input[type=range]{width:100%;accent-color:var(--gold);margin:6px 0 4px;height:36px}
+input[type=range]{-webkit-appearance:none;appearance:none;display:block;width:100%;height:36px;margin:6px 0 0;padding:0;border:0;background:transparent;--p:0%}
+input[type=range]::-webkit-slider-runnable-track{height:10px;border-radius:99px;background:linear-gradient(90deg,var(--gold) var(--p),#d9dfea var(--p))}
+input[type=range]::-moz-range-track{height:10px;border-radius:99px;background:linear-gradient(90deg,var(--gold) var(--p),#d9dfea var(--p))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;margin-top:-9px;border-radius:50%;background:#fff;border:4px solid var(--gold);box-shadow:0 2px 8px rgba(0,0,0,.25)}
+input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:#fff;border:4px solid var(--gold)}
+.rango-l{display:flex;justify-content:space-between;font-size:12px;color:var(--soft);margin:0 2px 8px}
+.mz{display:grid;grid-template-columns:1fr 92px 40px;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.mz b{display:block;font-size:15px}.mz small{color:var(--soft)}
+.mz .pref{margin:0;min-height:44px;padding:0 10px}.mz .pref input{min-height:42px;text-align:right}
+.mz button{min-height:40px;width:40px;padding:0;border-radius:12px;border:1px solid var(--line);background:var(--bg);font-size:16px}
+.explica{background:#eef4ff;border:1px solid #c9d8ff;border-radius:14px;padding:12px 14px;margin-top:12px;font-size:15px}
 .sim-res{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
 .sim-c{border-radius:16px;padding:14px;color:#fff;position:relative;overflow:hidden}
 .sim-c h3{font-size:15px;opacity:.9}
@@ -301,9 +311,11 @@ nav button.on{color:var(--blue);background:var(--infof)}
       <p class="soft">Mueve la barra o escribe el monto. Te muestro cómo lo repartiría la app. Es solo una prueba: no se guarda ni se compra nada.</p>
       <div class="monto-g" id="montoG">$&nbsp;200.000</div>
       <input type="range" id="slider" min="50000" max="5000000" step="50000" value="200000" aria-label="Monto a simular">
+      <div class="rango-l"><span>$ 50.000</span><span>$ 5.000.000</span></div>
       <div class="scrollx" id="quick"></div>
       <div class="pref"><span>$</span><input id="monto" type="text" inputmode="numeric" placeholder="200.000" autocomplete="off" aria-label="Monto en pesos"></div>
     </div>
+    <div id="mezcla"></div>
     <div id="simOut"></div>
   </section>
 
@@ -656,23 +668,51 @@ function pintarPlan(res){
 
 /* ================= Simulador ================= */
 const montoIn=$('monto'),slider=$('slider');let tSim=null;
-function fijarMonto(m,desde){m=Math.max(0,Math.round(m||0));$('montoG').textContent=pegar(formatoCOP(m));if(desde!=='input')montoIn.value=m?formatearTexto(String(m),0):'';if(desde!=='slider')slider.value=String(Math.min(5000000,Math.max(50000,m)));clearTimeout(tSim);tSim=setTimeout(()=>simular(m),120);}
+function pintarSlider(){slider.style.setProperty('--p',((Number(slider.value)-50000)/(5000000-50000)*100)+'%');}
+function fijarMonto(m,desde){m=Math.max(0,Math.round(m||0));$('montoG').textContent=pegar(formatoCOP(m));if(desde!=='input')montoIn.value=m?formatearTexto(String(m),0):'';if(desde!=='slider')slider.value=String(Math.min(5000000,Math.max(50000,m)));pintarSlider();clearTimeout(tSim);tSim=setTimeout(()=>simular(m),120);}
 montoIn.addEventListener('input',()=>{montoIn.value=formatearTexto(montoIn.value,0);fijarMonto(leerTexto(montoIn.value),'input');});
-slider.addEventListener('input',()=>fijarMonto(Number(slider.value),'slider'));
+slider.addEventListener('input',()=>{pintarSlider();fijarMonto(Number(slider.value),'slider');});pintarSlider();
 $('quick').replaceChildren(...[100000,200000,500000,1000000,2000000].map(v=>{const b=el('button',{cls:'chip',text:formatoCOP(v)});b.onclick=()=>fijarMonto(v);return b;}));
-function simular(m){
+let mezcla=null,montoSim=200000;
+function mezclaBase(){return (ultimo?ultimo.activos:[]).filter(a=>a.wObj>0).map(a=>({sim:a.simbolo,mon:a.moneda,w:Math.round(a.wObj*10000)/100}));}
+function precioDe(sim){const c=corto(sim),m=mercado.find(x=>corto(x.sym)===c);if(m&&m.precio>0)return m.precio;const se=series[sim]||Object.entries(series).find(([k])=>corto(k)===c)?.[1];return se&&se.length?se[se.length-1].v:NaN;}
+function pintarMezcla(){const box=$('mezcla');if(!ultimo){box.replaceChildren();return;}const lista=mezcla||mezclaBase();
+  const filas=lista.map((x,i)=>{const inp=el('input',{type:'text',inputmode:'decimal',value:formatearTexto(String(x.w).replace('.',','),2),'aria-label':'Porcentaje para '+corto(x.sim)});
+    inp.oninput=()=>{inp.value=formatearTexto(inp.value,2);if(!mezcla)mezcla=mezclaBase();mezcla[i].w=leerTexto(inp.value)||0;sumaM();clearTimeout(tSim);tSim=setTimeout(()=>simular(montoSim),250);};
+    const q=el('button',{type:'button',text:'✕','aria-label':'Quitar '+corto(x.sim)});q.onclick=()=>{if(!mezcla)mezcla=mezclaBase();mezcla.splice(i,1);pintarMezcla();simular(montoSim);};
+    return el('div',{cls:'mz'},[el('div',{},[el('b',{text:corto(x.sim)}),el('small',{text:nombreDe(x.sim)})]),el('div',{cls:'pref'},[inp,el('span',{text:'%'})]),q]);});
+  const sel=selectorETF('mz_sel',new Set(lista.map(x=>corto(x.sim))),false);
+  sel.onchange=()=>{const v=sel.value;if(!v)return;if(!mezcla)mezcla=mezclaBase();mezcla.push({sim:v,mon:(CAT_PLANO.find(x=>x[0]===v)||[0,'USD'])[1],w:0});pintarMezcla();simular(montoSim);};
+  const sum=el('p',{id:'mzSum',cls:'sum'});
+  const volver=mezcla?el('button',{type:'button',cls:'ghost',text:'↩️ Volver a mis metas',style:'width:100%;margin-top:8px'}):null;if(volver)volver.onclick=()=>{mezcla=null;pintarMezcla();simular(montoSim);};
+  box.replaceChildren(el('section',{cls:'card'},[el('h2',{},[el('span',{cls:'ic',text:'🧪'}),'¿En qué ETF lo pondrías?']),
+    el('p',{cls:'soft',text:mezcla?'Estás probando una mezcla diferente. No cambia nada en tu hoja.':'Empiezo con tus metas de Ajustes. Cambia los porcentajes o agrega otros ETF para ver cómo cambiaría el reparto. No se guarda nada.'}),
+    ...filas,el('label',{for:'mz_sel',text:'➕ Agregar un ETF a la prueba',style:'font-weight:700;display:block;margin-top:12px'}),sel,sum,volver]));sumaM();}
+function sumaM(){const l=mezcla||mezclaBase(),t=l.reduce((a,x)=>a+(x.w||0),0),ok=Math.abs(t-100)<=0.01,e=$('mzSum');if(!e)return ok;e.textContent=pegar('Suma: '+N(t,2)+' % '+(ok?'✅':'(debe dar 100 %)'));e.className='sum '+(ok?'good':'bad');return ok;}
+function explicacion(e,r,comp){const metas=e.activos.filter(a=>a.wObj>0);let t;
+  if(metas.length===1)t='Todo va a '+corto(metas[0].simbolo)+' porque es el único ETF con meta (100 %). Si quieres repartir, agrega otros ETF arriba y ponles un porcentaje.';
+  else if(comp.length===1&&metas.length>1)t='Esta vez todo va a '+corto(comp[0].simbolo)+' porque es el que más lejos está de su meta. La app primero llena lo que falta; así, con el tiempo, cada ETF queda en su porcentaje.';
+  else if(comp.length>1)t='La app reparte según tus porcentajes, pero le pone más a los ETF que están más lejos de su meta. Así, con el tiempo, cada uno queda en su porcentaje.';
+  else return null;
+  const cero=metas.filter(a=>!comp.some(x=>x.simbolo===a.simbolo)&&a.unidades>0).map(a=>corto(a.simbolo));
+  if(cero.length&&metas.length>1)t+=' '+cero.join(' y ')+(cero.length>1?' no reciben':' no recibe')+' nada porque ya tienes más de lo que pide su meta.';
+  return el('div',{cls:'explica'},[el('b',{text:'💡 ¿Por qué así? '}),t]);}
+function simular(m){montoSim=m;
   const out=$('simOut');if(!ultimo){out.replaceChildren(el('div',{cls:'card adv',text:'Primero deben cargar tus datos.'}));return;}
   if(!(m>0)){out.replaceChildren(el('div',{cls:'card adv',text:'Escribe un monto en pesos, por ejemplo 200.000.'}));return;}
-  const e=structuredClone(ultimo);e.params.aporteMensualCOP=m;e.params.efectivoPendienteCOP=0;let nota=null;
+  const e=structuredClone(ultimo);e.params.aporteMensualCOP=m;
+  if(mezcla){if(!sumaM()){out.replaceChildren(el('div',{cls:'card adv',text:'Ajusta los porcentajes de tu prueba para que sumen 100 %.'}));return;}
+    const act=[];mezcla.forEach((x,i)=>{const o=e.activos.find(a=>corto(a.simbolo)===corto(x.sim));if(o){o.wObj=x.w/100;act.push(o);}else{const pr=precioDe(x.sim);act.push({fila:100+i,simbolo:x.sim,moneda:x.mon,unidades:0,precioPromedio:0,precioManual:NaN,precio:pr>0?pr:1,sinPrecio:!(pr>0),fuente:'LIVE',wObj:x.w/100});}});
+    e.activos.forEach(a=>{if(!act.includes(a)&&a.unidades>0){a.wObj=0;act.push(a);}});e.activos=act;}e.params.efectivoPendienteCOP=0;let nota=null;
   if(e.params.fondoEmergencia!=='SI'){e.params.fondoEmergencia='SI';nota=el('div',{cls:'card adv'},[el('h3',{text:'Ojo: es una simulación'}),el('p',{text:'Hoy tu fondo de emergencia está en "Todavía no", así que la app no sugiere compras. Te muestro cómo se repartiría si ya lo tuvieras.'})]);}
   const r=motorPuro(e);if(!r.ok){out.replaceChildren(el('section',{cls:'card err'},[el('h3',{text:'No se puede simular'}),el('ul',{cls:'list'},r.errores.map(t=>el('li',{text:t})))]));return;}
   const comp=r.aporte.asignaciones.filter(x=>x.montoCOP>0),cost=comp.reduce((s,x)=>s+x.costo.total,0);
   const tarjetas=comp.map(x=>{const i=r.activos.findIndex(a=>a.simbolo===x.simbolo),a=r.activos[i],u=unidadesAprox(a,x.montoCOP,r.tasa),c=COLORES[i%COLORES.length];
-    return el('div',{cls:'sim-c',style:'background:linear-gradient(135deg,'+c+','+c+'cc)'},[el('h3',{text:nombreDe(a.simbolo)}),el('div',{cls:'m',text:formatoCOP(x.montoCOP)}),el('div',{cls:'s',text:'≈ '+N(u,u<1?4:2)+' unidades · '+formatoPct(x.montoCOP/m,0)+' del total'})]);});
+    return el('div',{cls:'sim-c',style:'background:linear-gradient(135deg,'+c+','+c+'cc)'},[el('h3',{text:nombreDe(a.simbolo)}),el('div',{cls:'m',text:formatoCOP(x.montoCOP)}),el('div',{cls:'s',text:((e.activos.find(z=>z.simbolo===a.simbolo)||{}).sinPrecio?'':'≈ '+N(u,u<1?4:2)+' unidades · ')+formatoPct(x.montoCOP/m,0)+' del total'})]);});
   if(r.aporte.efectivoSinInvertir>0)tarjetas.push(el('div',{cls:'sim-c',style:'background:linear-gradient(135deg,#6b7689,#8b95a7)'},[el('h3',{text:'Se guarda'}),el('div',{cls:'m',text:formatoCOP(r.aporte.efectivoSinInvertir)}),el('div',{cls:'s',text:'La comisión sería muy alta para este monto'})]));
   out.replaceChildren(...[nota,el('section',{cls:'card'},[el('div',{cls:'plan-top'},[dona(comp.map(x=>({v:x.montoCOP,color:COLORES[r.activos.findIndex(a=>a.simbolo===x.simbolo)%COLORES.length]})).concat(r.aporte.efectivoSinInvertir>0?[{v:r.aporte.efectivoSinInvertir,color:'#9aa5b8'}]:[]),formatoCOP(m)),
     el('div',{},[el('h2',{text:'Así se repartiría',style:'margin-bottom:4px'}),el('p',{cls:'soft',text:'Costos de compra estimados: '+formatoCOP(cost)+' ('+formatoPct(cost/m,2)+' de lo que inviertes).'})])]),el('div',{cls:'sim-res',style:'margin-top:14px'},tarjetas),
-    el('p',{cls:'soft',text:'Es una simulación: no se guardó ni se compró nada.'})])].filter(Boolean));
+    explicacion(e,r,comp),el('p',{cls:'soft',text:'Es una simulación: no se guardó ni se compró nada.'})])].filter(Boolean));
 }
 
 /* ================= Ajustes ================= */
@@ -743,22 +783,34 @@ function marcar(inicial){
   const ap=valorDe('p_aporteMensualCOP')||0,pend=valorDe('p_efectivoPendienteCOP')||0,disp=ap+pend;
   $('avisoGasto').replaceChildren(...(gasto>disp&&disp>0?[el('div',{cls:'aviso-g',text:'⚠️ Ojo: lo que anotaste en tus inversiones suma '+formatoCOP(gasto)+' y es más de lo que tienes para invertir ('+formatoCOP(disp)+' = aporte del mes + dinero pendiente). Revisa las unidades o el precio. Si son compras de varios meses, está bien: ignora este aviso.'})]:[]));
   $('save').disabled=!!inicial||!ok;}
-const SUGERIDOS=[['NYSEARCA:VOO','USD'],['NYSEARCA:VTI','USD'],['NYSEARCA:VT','USD'],['NYSEARCA:SCHD','USD'],['NYSEARCA:GLD','USD'],['NYSEARCA:SPY','USD'],['NYSEARCA:IVV','USD']];
+const CATALOGO=[['Estados Unidos: las 500 más grandes',[['NYSEARCA:VOO','USD'],['NYSEARCA:SPY','USD'],['NYSEARCA:IVV','USD']]],
+  ['Tecnología (Nasdaq 100)',[['NASDAQ:QQQM','USD'],['NASDAQ:QQQ','USD']]],
+  ['Colombia',[['BVC:ICOLCAP','COP']]],
+  ['Todo un mercado',[['NYSEARCA:VTI','USD'],['NYSEARCA:VT','USD'],['NASDAQ:VXUS','USD'],['NYSEARCA:EFA','USD'],['NYSEARCA:EEM','USD']]],
+  ['Otros estilos',[['NYSEARCA:SCHD','USD'],['NYSEARCA:VUG','USD'],['NYSEARCA:IWM','USD'],['NYSEARCA:VNQ','USD']]],
+  ['Más tranquilos',[['NASDAQ:BND','USD'],['NYSEARCA:GLD','USD'],['NYSEARCA:IAU','USD']]]];
+const CAT_PLANO=CATALOGO.flatMap(g=>g[1]);
+function selectorETF(id,excluir,conOtro){const sel=el('select',{id,'aria-label':'Elige un ETF'},[el('option',{value:'',text:'Toca para ver la lista de ETF…'})]);
+  CATALOGO.forEach(([g,l])=>{const og=document.createElement('optgroup');og.label=g;l.forEach(([s,m])=>{const o=el('option',{value:s,text:corto(s)+' · '+nombreDe(s)+(m==='COP'?' (en pesos)':'')});if(excluir&&excluir.has(corto(s)))o.disabled=true;og.append(o);});sel.append(og);});
+  if(conOtro)sel.append(el('option',{value:'*',text:'Otro (lo escribo yo)'}));return sel;}
 $('btnAgregar').onclick=()=>{
   const usadas=new Set([...document.querySelectorAll('#formPos .pos')].map(d=>Number(d.dataset.fila)));const libre=[...Array(20)].map((_,i)=>i+2).find(f=>!usadas.has(f)&&!quitadas.includes(f))||[...Array(20)].map((_,i)=>i+2).find(f=>!usadas.has(f));
   if(!libre){$('formNuevo').replaceChildren(el('p',{cls:'aviso-g',text:'Ya tienes 20 activos, el máximo.'}));return;}
   const sym=el('input',{id:'n_sym',type:'text',placeholder:'Ejemplo: VOO o NYSEARCA:VOO',autocapitalize:'characters',autocomplete:'off'});let mon='USD';
   const seg=el('div',{cls:'seg'},[['USD','En dólares'],['COP','En pesos (Colombia)']].map(([v,t])=>{const b=el('button',{type:'button',cls:v===mon?'on':'',text:t});b.onclick=()=>{mon=v;[...seg.children].forEach(x=>x.classList.toggle('on',x===b));};return b;}));
-  const sug=el('div',{cls:'scrollx'},SUGERIDOS.map(([s,m])=>{const b=el('button',{type:'button',cls:'chip',text:corto(s)+' · '+nombreDe(s)});b.onclick=()=>{sym.value=s;mon=m;[...seg.children].forEach((x,i)=>x.classList.toggle('on',i===0));};return b;}));
+  const ya=new Set([...document.querySelectorAll('#formPos .pos')].map(d=>corto(d.dataset.sim)));
+  const sug=selectorETF('n_sel',ya,true),otro=el('div',{hidden:''});
+  sug.onchange=()=>{const v=sug.value;otro.hidden=v!=='*';if(v&&v!=='*'){sym.value=v;mon=(CAT_PLANO.find(x=>x[0]===v)||[0,'USD'])[1];[...seg.children].forEach((x,i)=>x.classList.toggle('on',(i===0)===(mon==='USD')));}else sym.value='';};
   const msg=el('p',{cls:'soft'});
   const ok=el('button',{type:'button',cls:'main',text:'Agregar a mi lista'});
-  ok.onclick=()=>{const s=sym.value.trim().toUpperCase().replace(/\s+/g,'');if(!/^([A-Z]{2,10}:)?[A-Z0-9.\-]{1,12}$/.test(s)){msg.textContent='Escribe el símbolo del ETF, por ejemplo VOO.';return;}
+  ok.onclick=()=>{const s=sym.value.trim().toUpperCase().replace(/\s+/g,'');if(!/^([A-Z]{2,10}:)?[A-Z0-9.\-]{1,12}$/.test(s)){msg.textContent='Elige un ETF de la lista (o escribe su símbolo, por ejemplo VOO).';return;}
     if([...document.querySelectorAll('#formPos .pos')].some(d=>corto(d.dataset.sim)===corto(s))){msg.textContent='Ese ETF ya está en tu lista.';return;}
     nuevas.push(libre);quitadas=quitadas.filter(x=>x!==libre);$('formPos').append(tarjetaPos(libre,s,mon,0,0,NaN,0,$('formPos').children.length,true));
     document.querySelectorAll('#formPos .pos:last-child input').forEach(i=>i.addEventListener('input',()=>marcar()));$('formNuevo').replaceChildren(el('p',{cls:'calc',text:'✅ Agregado. Ponle una meta (%) y ajusta las otras para que sumen 100 %. Luego toca "Guardar cambios". Los gráficos aparecen en unos minutos.'}));marcar();};
-  $('formNuevo').replaceChildren(el('div',{cls:'pos'},[el('h3',{text:'Nuevo ETF'}),el('p',{cls:'soft',text:'Toca uno de los más conocidos o escribe su símbolo (lo ves en tu app de inversión).'}),sug,
-    ...burbuja('Símbolo','n_sym','Es el nombre corto con el que la bolsa identifica al ETF. Puede llevar adelante la bolsa donde se negocia.','VOO (S&P 500), VT (todo el mundo), BVC:ICOLCAP (Colombia).'),sym,
-    el('label',{text:'¿En qué moneda se compra?',style:'font-weight:700;display:block;margin-top:8px'}),seg,msg,ok]));};
+  $('formNuevo').replaceChildren(el('div',{cls:'pos'},[el('h3',{text:'Nuevo ETF'}),el('p',{cls:'soft',text:'Elige uno de la lista. Si no está, elige "Otro" y escribe su símbolo (lo ves en tu app de inversión).'}),sug,
+    otro,msg,ok]));
+  otro.append(...burbuja('Símbolo','n_sym','Es el nombre corto con el que la bolsa identifica al ETF. Puede llevar adelante la bolsa donde se negocia.','VOO (S&P 500), VT (todo el mundo), BVC:ICOLCAP (Colombia).'),sym,
+    el('label',{text:'¿En qué moneda se compra?',style:'font-weight:700;display:block;margin-top:8px'}),seg);};
 async function guardar(){
   const msg=$('saveMsg'),btn=$('save');btn.disabled=true;msg.replaceChildren(el('div',{cls:'card',text:'Guardando en tu hoja…'}));
   try{
@@ -822,7 +874,7 @@ function pintar(res,log,fecha,brokers){
   pintarCinta(res);pintarInicio(res);pintarActivos(res);pintarPlan(res);
   $('log').replaceChildren(...(log.length?log.slice().reverse().map(r=>el('div',{cls:'log'},[el('span',{cls:r[3]==='OK'?'ok':'no',text:r[3]==='OK'?'OK':r[3]}),el('span',{text:String(r[0]).replace(' COT (UTC-5)','')+' · '+String(r[2]).replace('_',' ').toLowerCase()+' · huella '+String(r[7]||'').slice(0,10)+'…'})])):[el('p',{cls:'soft',text:'Todavía no hay registros.'})]));
   $('brokers').replaceChildren(...brokers.filter(b=>b[0]).map(b=>el('div',{cls:'broker'},[el('h3',{text:b[0]}),el('div',{cls:'soft',text:[b[1],b[2]].filter(Boolean).join(' · ')}),el('p',{text:'Comisión: '+(b[4]||'N/D')}),el('p',{cls:'soft',text:(b[6]||'')+(b[9]?' '+b[9]:'')}),/^https:\/\//.test(b[8]||'')?el('a',{href:b[8],target:'_blank',rel:'noopener',text:'Verificar en la fuente oficial'}):null])));
-  irA(vistaActual);fijarMonto(leerTexto(montoIn.value)||ultimo.params.aporteMensualCOP||200000);
+  irA(vistaActual);mezcla=null;pintarMezcla();fijarMonto(leerTexto(montoIn.value)||ultimo.params.aporteMensualCOP||200000);
 }
 function redibujar(){if(!resUlt)return;if(vistaActual==='inicio'){dibujarMercado();dibujarComp();}if(vistaActual==='activos')pintarActivos(resUlt);}
 let rzT=null;new ResizeObserver(()=>{clearTimeout(rzT);rzT=setTimeout(redibujar,150);}).observe(document.querySelector('main'));
@@ -911,7 +963,7 @@ if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
 
 /* ================= Versión =================
    Al publicar: cambiar VERSION_APP, version.json y CACHE en sw.js a la vez. */
-const VERSION_APP='1.7.0',FECHA_VERSION='21 dic 2026';
+const VERSION_APP='1.7.1',FECHA_VERSION='22 dic 2026';
 const CAMBIOS=['En Ajustes, cada precio en dólares muestra su valor en pesos.','El signo de moneda y su valor siempre van juntos, en todas las ventanas.','En "¿Quién ha ganado más?" eliges qué ETF comparar y lees qué indica el gráfico.','La app muestra su versión y te avisa cuando hay una nueva.'];
 $('verTop').textContent='v'+VERSION_APP;$('verMas').textContent='Versión '+VERSION_APP+' · '+FECHA_VERSION;
 $('verCambios').replaceChildren(...CAMBIOS.map(t=>el('li',{text:t})));
