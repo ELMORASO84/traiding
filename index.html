@@ -169,6 +169,11 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
 .mz b{display:block;font-size:15px}.mz small{color:var(--soft)}
 .mz .pref{margin:0;min-height:44px;padding:0 10px}.mz .pref input{min-height:42px;text-align:right}
 .mz button{min-height:40px;width:40px;padding:0;border-radius:12px;border:1px solid var(--line);background:var(--bg);font-size:16px}
+.q-s{margin:14px 0 4px;font-weight:700}
+.sug-r{display:grid;grid-template-columns:12px 1fr auto;gap:10px;align-items:start;padding:10px 0;border-bottom:1px solid var(--line)}
+.sug-r i{width:12px;height:12px;border-radius:4px;margin-top:5px}.sug-r b{font-size:15px}.sug-r p{margin:2px 0 0;font-size:14px;color:var(--soft)}
+.sug-r .pc{font:800 20px Manrope,sans-serif;text-align:right}.sug-r .pc small{display:block;font:500 12px Inter,sans-serif;color:var(--soft)}
+.barra-ac{display:flex;height:14px;border-radius:99px;overflow:hidden;margin:8px 0 4px}
 .explica{background:#eef4ff;border:1px solid #c9d8ff;border-radius:14px;padding:12px 14px;margin-top:12px;font-size:15px}
 .sim-res{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
 .sim-c{border-radius:16px;padding:14px;color:#fff;position:relative;overflow:hidden}
@@ -302,7 +307,7 @@ nav button.on{color:var(--blue);background:var(--infof)}
 
   <section class="view" id="v-activos"><div id="assets"></div></section>
 
-  <section class="view" id="v-plan"><div id="plan"></div></section>
+  <section class="view" id="v-plan"><div id="sugerido" style="margin-top:6px"></div><div id="plan"></div></section>
 
   <section class="view" id="v-simular">
     <h2 class="vt">Simular</h2>
@@ -697,13 +702,14 @@ function explicacion(e,r,comp){const metas=e.activos.filter(a=>a.wObj>0);let t;
   const cero=metas.filter(a=>!comp.some(x=>x.simbolo===a.simbolo)&&a.unidades>0).map(a=>corto(a.simbolo));
   if(cero.length&&metas.length>1)t+=' '+cero.join(' y ')+(cero.length>1?' no reciben':' no recibe')+' nada porque ya tienes más de lo que pide su meta.';
   return el('div',{cls:'explica'},[el('b',{text:'💡 ¿Por qué así? '}),t]);}
+function aplicarMezcla(e,lista){const act=[];lista.forEach((x,i)=>{const o=e.activos.find(a=>corto(a.simbolo)===corto(x.sim));if(o){o.wObj=x.w/100;act.push(o);}else{const pr=precioDe(x.sim);act.push({fila:100+i,simbolo:x.sim,moneda:x.mon,unidades:0,precioPromedio:0,precioManual:NaN,precio:pr>0?pr:1,sinPrecio:!(pr>0),fuente:'LIVE',wObj:x.w/100});}});
+  e.activos.forEach(a=>{if(!act.includes(a)&&a.unidades>0){a.wObj=0;act.push(a);}});e.activos=act;return e;}
 function simular(m){montoSim=m;
   const out=$('simOut');if(!ultimo){out.replaceChildren(el('div',{cls:'card adv',text:'Primero deben cargar tus datos.'}));return;}
   if(!(m>0)){out.replaceChildren(el('div',{cls:'card adv',text:'Escribe un monto en pesos, por ejemplo 200.000.'}));return;}
   const e=structuredClone(ultimo);e.params.aporteMensualCOP=m;
   if(mezcla){if(!sumaM()){out.replaceChildren(el('div',{cls:'card adv',text:'Ajusta los porcentajes de tu prueba para que sumen 100 %.'}));return;}
-    const act=[];mezcla.forEach((x,i)=>{const o=e.activos.find(a=>corto(a.simbolo)===corto(x.sim));if(o){o.wObj=x.w/100;act.push(o);}else{const pr=precioDe(x.sim);act.push({fila:100+i,simbolo:x.sim,moneda:x.mon,unidades:0,precioPromedio:0,precioManual:NaN,precio:pr>0?pr:1,sinPrecio:!(pr>0),fuente:'LIVE',wObj:x.w/100});}});
-    e.activos.forEach(a=>{if(!act.includes(a)&&a.unidades>0){a.wObj=0;act.push(a);}});e.activos=act;}e.params.efectivoPendienteCOP=0;let nota=null;
+    aplicarMezcla(e,mezcla);}e.params.efectivoPendienteCOP=0;let nota=null;
   if(e.params.fondoEmergencia!=='SI'){e.params.fondoEmergencia='SI';nota=el('div',{cls:'card adv'},[el('h3',{text:'Ojo: es una simulación'}),el('p',{text:'Hoy tu fondo de emergencia está en "Todavía no", así que la app no sugiere compras. Te muestro cómo se repartiría si ya lo tuvieras.'})]);}
   const r=motorPuro(e);if(!r.ok){out.replaceChildren(el('section',{cls:'card err'},[el('h3',{text:'No se puede simular'}),el('ul',{cls:'list'},r.errores.map(t=>el('li',{text:t})))]));return;}
   const comp=r.aporte.asignaciones.filter(x=>x.montoCOP>0),cost=comp.reduce((s,x)=>s+x.costo.total,0);
@@ -860,6 +866,100 @@ function pintarGlosario(f){f=(f||'').toLowerCase();const out=[];let cat='';
   $('glosario').replaceChildren(...(out.length?out:[el('p',{cls:'soft',text:'No encontré esa palabra.'})]));}
 $('buscaG').addEventListener('input',e=>pintarGlosario(e.target.value));pintarGlosario('');
 
+
+/* ================= Reparto sugerido ================= */
+const RAZON={VOO:'Las 500 empresas más grandes de EE. UU. (Apple, Microsoft, Amazon…). Es la base de casi cualquier cartera.',
+  QQQM:'Las 100 tecnológicas más grandes. Puede crecer más, pero sube y baja más fuerte.',
+  VXUS:'Empresas de Europa, Asia y otros países. Así no dependes solo de EE. UU.',
+  ICOLCAP:'Las empresas más grandes de Colombia (Ecopetrol, Bancolombia…). Se compra en pesos, por ejemplo en trii.',
+  BND:'Bonos: préstamos a gobiernos y empresas grandes. Se mueven poco y suavizan las caídas.',
+  GLD:'Oro. Suele aguantar mejor cuando la bolsa cae fuerte.'};
+const MODELOS={2:[['VOO',55],['QQQM',15],['VXUS',20],['BND',5],['GLD',5]],
+  '2c':[['VOO',50],['QQQM',15],['VXUS',15],['ICOLCAP',10],['BND',5],['GLD',5]],
+  1:[['VOO',45],['VXUS',25],['BND',25],['GLD',5]],'1c':[['VOO',40],['VXUS',20],['ICOLCAP',10],['BND',25],['GLD',5]],
+  0:[['VOO',30],['VXUS',10],['BND',50],['GLD',10]],'0c':[['VOO',25],['VXUS',10],['ICOLCAP',5],['BND',50],['GLD',10]]};
+const TRANQ=new Set(['BND','GLD']);
+const PLAZOS=[['<3','Menos de 3 años',2],['3-5','3 a 5 años',4],['5-10','5 a 10 años',7],['10+','Más de 10 años',15]];
+let respSug=null;
+function plazoDe(n){return !(n>0)?'5-10':n<3?'<3':n<5?'3-5':n<10?'5-10':'10+';}
+function calcularSugerido(r){const P=ultimo.params;const perf={CONSERVADOR:0,MODERADO:1,CRECIMIENTO:2}[r.perfil]??1;
+  let sc=perf,motivoPlazo=null;
+  if(r.plazo==='<3'){sc=0;motivoPlazo='Como necesitarías la plata en menos de 3 años, uso el reparto más tranquilo. En plazos cortos la bolsa puede estar abajo justo cuando la necesites.';}
+  else if(r.plazo==='3-5'&&sc>1){sc=1;motivoPlazo='Como necesitarías la plata en 3 a 5 años, bajé un poco el riesgo: menos tecnología y más bonos.';}
+  let base=MODELOS[sc+(r.col?'c':'')].map(([t,w])=>[t,w]);
+  // comisiones: cuántos ETF tiene sentido comprar con este aporte
+  const fija=P.comisionFijaCOP||0,umb=P.umbralFriccionPct||0.01,minCompra=fija>0?fija/umb:0,disp=r.monto;
+  let maxN=minCompra>0?Math.floor(disp/minCompra):base.length,motivoCom=null;
+  if(maxN<base.length){const n=Math.max(1,maxN);
+    while(base.length>n){base.sort((a,b)=>a[1]-b[1]);const [t,w]=base.shift();const dest=base.find(x=>TRANQ.has(t)===TRANQ.has(x[0])&&x[0]!==t)||base.find(x=>x[0]==='VOO')||base[base.length-1];dest[1]+=w;}
+    motivoCom=maxN<1?'Con '+formatoCOP(disp)+' al mes, la comisión se come más del '+formatoPct(umb,0)+' de cada compra. Te dejo un solo ETF: junta hasta tener al menos '+formatoCOP(minCompra)+' y compra de una vez.'
+      :'Para que la comisión no pase del '+formatoPct(umb,0)+', cada compra debería ser de al menos '+formatoCOP(minCompra)+'. Con '+formatoCOP(disp)+' al mes alcanzan para '+n+' ETF, así que junté los más pequeños.';}
+  // usar los equivalentes que ya tenga
+  const tiene=new Set(ultimo.activos.filter(a=>a.unidades>0).map(a=>corto(a.simbolo)));
+  const EQ={VOO:['SPY','IVV'],QQQM:['QQQ'],VXUS:['VEA','EFA'],GLD:['IAU']};
+  const lista=base.sort((a,b)=>b[1]-a[1]).map(([t,w])=>{let u=t;if(!tiene.has(t))for(const q of EQ[t]||[])if(tiene.has(q)){u=q;break;}
+    const sim=(ultimo.activos.find(a=>corto(a.simbolo)===u)||{}).simbolo||(CAT_PLANO.find(x=>corto(x[0])===u)||[])[0]||('NYSEARCA:'+u);
+    return {sim,mon:u==='ICOLCAP'?'COP':'USD',w,t};});
+  const acc=lista.filter(x=>!TRANQ.has(x.t)).reduce((s,x)=>s+x.w,0);
+  return {lista,acc,motivoPlazo,motivoCom};}
+function pintarSugerido(){const box=$('sugerido');if(!ultimo){box.replaceChildren();return;}const P=ultimo.params;
+  if(!respSug)respSug={plazo:plazoDe(P.horizonteAnios),perfil:P.perfil||'MODERADO',col:true,monto:(P.aporteMensualCOP||0)+(P.efectivoPendienteCOP||0)};
+  const R=respSug,re=()=>pintarSugerido();
+  const seg=(ops,val,set,cls)=>el('div',{cls:'seg '+(cls||'')},ops.map(([v,t,sub])=>{const b=el('button',{type:'button',cls:v===val?'on':''},[t,sub?el('small',{text:sub}):null]);b.onclick=()=>{set(v);re();};return b;}));
+  const mIn=el('input',{type:'text',inputmode:'numeric',value:R.monto?formatearTexto(String(Math.round(R.monto)),0):'','aria-label':'Monto del mes'});
+  let tM=null;mIn.oninput=()=>{mIn.value=formatearTexto(mIn.value,0);clearTimeout(tM);tM=setTimeout(()=>{R.monto=leerTexto(mIn.value)||0;pintarResultadoSug();},500);};
+  box.replaceChildren(el('section',{cls:'card',id:'sugCard'},[el('h2',{},[el('span',{cls:'ic',text:'🧭'}),'Tu reparto sugerido']),
+    el('p',{cls:'soft',text:'Responde 3 preguntas y te digo qué porcentaje poner en cada ETF, por qué, y qué comprar este mes. Nada cambia en tu hoja hasta que toques "Usar este reparto".'}),
+    el('p',{cls:'q-s',text:'1. ¿Para cuándo podrías necesitar esta plata?'}),seg(PLAZOS.map(x=>[x[0],x[1]]),R.plazo,v=>R.plazo=v,'seg2'),
+    el('p',{cls:'q-s',text:'2. Si tu inversión baja, ¿cuánto aguantarías sin vender?'}),seg([['CONSERVADOR','🐢 Poco','−10 %'],['MODERADO','🚶 Medio','−20 %'],['CRECIMIENTO','🚀 Bastante','−30 %']],R.perfil,v=>R.perfil=v,'seg3'),
+    el('p',{cls:'q-s',text:'3. ¿Quieres una parte en empresas de Colombia (ICOLCAP)?'}),seg([[true,'Sí'],[false,'No']],R.col,v=>R.col=v),
+    el('p',{cls:'q-s',text:'¿Cuánto vas a invertir este mes?'}),el('div',{cls:'pref'},[el('span',{text:'$'}),mIn]),
+    el('div',{id:'sugRes'})]));pintarResultadoSug();}
+function pintarResultadoSug(){const R=respSug,out=$('sugRes');if(!out)return;const P=ultimo.params;
+  if(!(R.monto>0)){out.replaceChildren(el('p',{cls:'aviso-g',text:'Escribe cuánto vas a invertir este mes.'}));return;}
+  const S=calcularSugerido(R);
+  const e=aplicarMezcla(structuredClone(ultimo),S.lista);e.params.aporteMensualCOP=R.monto;e.params.efectivoPendienteCOP=0;const fondoNo=e.params.fondoEmergencia!=='SI';e.params.fondoEmergencia='SI';
+  const r=motorPuro(e);const valorHoy=r.ok?r.activos.reduce((s,a)=>s+(a.valorCOP||0),0):0,total=valorHoy+R.monto;
+  const col=i=>COLORES[i%COLORES.length];
+  const filas=S.lista.map((x,i)=>el('div',{cls:'sug-r'},[el('i',{style:'background:'+col(i)}),el('div',{},[el('b',{text:corto(x.sim)+' · '+nombreDe(x.sim)}),el('p',{text:RAZON[x.t]||''})]),
+    el('div',{cls:'pc'},[x.w+' %',el('small',{text:'≈ '+formatoCOP(total*x.w/100)+' del total'})])]));
+  const compras=r.ok?r.aporte.asignaciones.filter(x=>x.montoCOP>0):[];
+  const lisC=compras.map(x=>{const a=e.activos.find(z=>z.simbolo===x.simbolo)||{};const ra=r.activos.find(z=>z.simbolo===x.simbolo);const u=ra&&!a.sinPrecio?unidadesAprox(ra,x.montoCOP,r.tasa):NaN;
+    return el('li',{},[el('b',{text:corto(x.simbolo)+': '+formatoCOP(x.montoCOP)}),isFinite(u)?' (≈ '+N(u,u<1?4:2)+' unidades)':'',' · '+(x.simbolo.startsWith('BVC:')?'en una app colombiana como trii':'en Interactive Brokers')]);});
+  if(r.ok&&r.aporte.efectivoSinInvertir>0)lisC.push(el('li',{text:'Guardar '+formatoCOP(r.aporte.efectivoSinInvertir)+' para el próximo mes (la comisión saldría cara).'}));
+  const yaTiene=ultimo.activos.filter(a=>a.unidades>0&&!S.lista.some(x=>corto(x.sim)===corto(a.simbolo))).map(a=>corto(a.simbolo));
+  const usar=el('button',{type:'button',cls:'main',text:'✅ Usar este reparto como mis metas'}),probar=el('button',{type:'button',cls:'ghost',text:'🧪 Probarlo en Simular',style:'width:100%;margin-top:8px'}),conf=el('div');
+  probar.onclick=()=>{mezcla=S.lista.map(x=>({sim:x.sim,mon:x.mon,w:x.w}));pintarMezcla();irA('simular');fijarMonto(R.monto);};
+  usar.onclick=()=>{conf.replaceChildren(el('div',{cls:'aviso-g'},['Esto cambia tus metas (%) y tu perfil en la hoja. Tus unidades y precios no cambian.'+(yaTiene.length?' '+yaTiene.join(', ')+' quedará con meta 0 %: no tienes que venderlo; simplemente no se le compra más.':''),
+    el('div',{style:'display:flex;gap:8px;margin-top:10px'},[(()=>{const b=el('button',{type:'button',cls:'main',text:'Sí, aplicar'});b.onclick=()=>aplicarSugerido(S,R,conf);return b;})(),(()=>{const b=el('button',{type:'button',cls:'ghost',text:'Cancelar'});b.onclick=()=>conf.replaceChildren();return b;})()])]));};
+  out.replaceChildren(...[
+    el('h3',{text:'Así te lo repartiría',style:'margin-top:18px'}),
+    el('div',{cls:'barra-ac'},S.lista.map((x,i)=>el('span',{style:'width:'+x.w+'%;background:'+col(i)}))),
+    el('p',{cls:'soft',text:S.acc+' % en acciones (crecen más, pero suben y bajan) y '+(100-S.acc)+' % en cosas más tranquilas (bonos y oro).'}),
+    ...filas,
+    el('div',{cls:'explica'},[el('b',{text:'💡 Cómo lo calculé'}),el('ul',{cls:'list',style:'margin:6px 0 0'},[
+      el('li',{text:'Según cuánto aguantas y para cuándo necesitas la plata, decido qué parte va a acciones y qué parte a cosas tranquilas.'}),
+      S.motivoPlazo?el('li',{text:S.motivoPlazo}):null,
+      el('li',{text:'Dentro de las acciones, la mayor parte va a EE. UU. (son más de la mitad de la bolsa del mundo), una parte a otros países'+(R.col?' y un poco a Colombia.':'.')}),
+      S.motivoCom?el('li',{text:S.motivoCom}):null,
+      el('li',{text:'Son reglas de repartir el riesgo, no una predicción de qué va a subir.'})])]),
+    el('h3',{text:'Qué comprar este mes con '+formatoCOP(R.monto),style:'margin-top:18px'}),
+    fondoNo?el('p',{cls:'aviso-g',text:'Primero completa tu fondo de emergencia (en Ajustes). Esto es lo que comprarías cuando lo tengas:'}):null,
+    r.ok?el('ul',{cls:'list'},lisC):el('p',{cls:'aviso-g',text:'No pude calcular las compras: '+r.errores.join(' ')}),
+    compras.length&&valorHoy>0?el('p',{cls:'soft',text:'Le pongo más plata a lo que está más lejos de su porcentaje. Así, mes a mes, tu cartera se va acercando al reparto sin vender nada.'}):null,
+    el('div',{cls:'card adv',style:'margin:14px 0 0'},[el('b',{text:'⚠️ Importante: '}),'en la bolsa puedes perder plata y ninguna ganancia está garantizada. Este reparto es una guía educativa, no una asesoría personal.']),
+    el('div',{style:'margin-top:14px'},[usar,probar,conf])].filter(Boolean));}
+async function aplicarSugerido(S,R,conf){conf.replaceChildren(el('p',{cls:'soft',text:'Guardando en tu hoja…'}));
+  try{const col=new Array(17).fill(null);col[2]=R.perfil;const pl=PLAZOS.find(x=>x[0]===R.plazo);if(plazoDe(ultimo.params.horizonteAnios)!==R.plazo)col[1]=pl[2];
+    const usadas=new Set(ultimo.activos.map(a=>a.fila));const libres=[...Array(20)].map((_,i)=>i+2).filter(f=>!usadas.has(f));const pos=[];
+    ultimo.activos.forEach(a=>{const x=S.lista.find(z=>corto(z.sim)===corto(a.simbolo));pos.push({fila:a.fila,valores:[a.unidades||0,a.precioPromedio||0,a.precioManual>0?a.precioManual:0,x?x.w/100:0]});});
+    for(const x of S.lista){if(ultimo.activos.some(a=>corto(a.simbolo)===corto(x.sim)))continue;const f=libres.shift();if(!f)throw new Error('No hay espacio para más ETF en tu hoja.');
+      const pr=precioDe(x.sim);pos.push({fila:f,simbolo:x.sim,moneda:x.mon,valores:[0,0,pr>0?Math.round(pr*100)/100:(x.t==='ICOLCAP'?16000:0),x.w/100]});}
+    await guardarEnHoja({param:col,pos});
+    conf.replaceChildren(el('p',{cls:'calc',text:'✅ Listo. Tus metas quedaron con este reparto. Los precios de los ETF nuevos aparecen en unos minutos.'+(S.lista.some(x=>x.t==='ICOLCAP')&&!ultimo.activos.some(a=>corto(a.simbolo)==='ICOLCAP')?' Para ICOLCAP puse un precio de respaldo de $16.000: revísalo en Ajustes cuando puedas.':'')}));
+    respSug=null;await cargar();irA('plan');}
+  catch(err){conf.replaceChildren(el('p',{cls:'aviso-g',text:'No pude guardar: '+textoError(err)}));}}
+
 /* ================= Carga ================= */
 function amable(t){return String(t)
   .replace(/Fila \d+ \((?:BVC:)?([^)]+)\): se usa precio MANUAL de respaldo\. Verifica que esté actualizado\./,'$1: Google no da su precio en vivo, así que uso el "precio de respaldo" que tienes en Ajustes. Revisa de vez en cuando que esté al día.')
@@ -871,7 +971,7 @@ function pintar(res,log,fecha,brokers){
   (res.activos||[]).forEach(a=>{const o=ultimo.activos.find(x=>x.simbolo===a.simbolo);if(o)a.precioPromedio=o.precioPromedio;});
   const avisos=[].concat(res.errores.map(t=>['err',t]),res.mensajesGlobales.map(t=>['adv',t]),res.advertencias.map(t=>['adv',t]));
   if(avisos.length)$('estado').append(el('section',{cls:'card '+(res.errores.length?'err':'adv')},[el('h3',{text:res.errores.length?'Hay datos por corregir':'Para tener en cuenta'}),el('ul',{cls:'list'},avisos.map(x=>el('li',{text:amable(x[1])})))]));
-  pintarCinta(res);pintarInicio(res);pintarActivos(res);pintarPlan(res);
+  pintarCinta(res);pintarInicio(res);pintarActivos(res);pintarPlan(res);pintarSugerido();
   $('log').replaceChildren(...(log.length?log.slice().reverse().map(r=>el('div',{cls:'log'},[el('span',{cls:r[3]==='OK'?'ok':'no',text:r[3]==='OK'?'OK':r[3]}),el('span',{text:String(r[0]).replace(' COT (UTC-5)','')+' · '+String(r[2]).replace('_',' ').toLowerCase()+' · huella '+String(r[7]||'').slice(0,10)+'…'})])):[el('p',{cls:'soft',text:'Todavía no hay registros.'})]));
   $('brokers').replaceChildren(...brokers.filter(b=>b[0]).map(b=>el('div',{cls:'broker'},[el('h3',{text:b[0]}),el('div',{cls:'soft',text:[b[1],b[2]].filter(Boolean).join(' · ')}),el('p',{text:'Comisión: '+(b[4]||'N/D')}),el('p',{cls:'soft',text:(b[6]||'')+(b[9]?' '+b[9]:'')}),/^https:\/\//.test(b[8]||'')?el('a',{href:b[8],target:'_blank',rel:'noopener',text:'Verificar en la fuente oficial'}):null])));
   irA(vistaActual);mezcla=null;pintarMezcla();fijarMonto(leerTexto(montoIn.value)||ultimo.params.aporteMensualCOP||200000);
@@ -963,7 +1063,7 @@ if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
 
 /* ================= Versión =================
    Al publicar: cambiar VERSION_APP, version.json y CACHE en sw.js a la vez. */
-const VERSION_APP='1.7.1',FECHA_VERSION='22 dic 2026';
+const VERSION_APP='1.8.0',FECHA_VERSION='22 dic 2026';
 const CAMBIOS=['En Ajustes, cada precio en dólares muestra su valor en pesos.','El signo de moneda y su valor siempre van juntos, en todas las ventanas.','En "¿Quién ha ganado más?" eliges qué ETF comparar y lees qué indica el gráfico.','La app muestra su versión y te avisa cuando hay una nueva.'];
 $('verTop').textContent='v'+VERSION_APP;$('verMas').textContent='Versión '+VERSION_APP+' · '+FECHA_VERSION;
 $('verCambios').replaceChildren(...CAMBIOS.map(t=>el('li',{text:t})));
