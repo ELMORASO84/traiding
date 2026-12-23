@@ -29,6 +29,13 @@ var PLANTILLA_CARTERA = (function () {
     });
     return { range: 'Mercado!A1:D' + (MERCADO.length + 1), values: v };
   }
+  /** Precios de la lista de ETF (para calcular unidades de ETF que aún no tienes). */
+  var LISTA = ['NYSEARCA:VOO', 'NYSEARCA:SPY', 'NYSEARCA:IVV', 'NASDAQ:QQQM', 'NASDAQ:QQQ', 'NYSEARCA:VTI', 'NYSEARCA:VT', 'NASDAQ:VXUS', 'NYSEARCA:EFA', 'NYSEARCA:EEM', 'NYSEARCA:SCHD', 'NYSEARCA:VUG', 'NYSEARCA:IWM', 'NYSEARCA:VNQ', 'NASDAQ:BND', 'NYSEARCA:GLD', 'NYSEARCA:IAU'];
+  function lista() {
+    var v = [['Simbolo_Lista', 'Precio_Lista']];
+    LISTA.forEach(function (s, j) { v.push([s, '=IFERROR(GOOGLEFINANCE(G' + (j + 2) + ');"")']); });
+    return { range: 'Mercado!G1:H' + (LISTA.length + 1), values: v };
+  }
   function col(n) { var s = ''; n++; while (n) { var m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); } return s; }
   function pestanas() {
     var r = [{ updateSpreadsheetProperties: { properties: { locale: 'es_CO', timeZone: 'America/Bogota', title: 'Mi Cartera' }, fields: 'locale,timeZone,title' } },
@@ -51,7 +58,7 @@ var PLANTILLA_CARTERA = (function () {
     return [
       { range: 'Parametros!A1:C' + par.length, values: par.map(function (f) { return f.map(function (v) { return typeof v === 'number' ? String(v).replace('.', ',') : v; }); }) },
       { range: 'Cartera!A1:R21', values: car.map(function (f) { while (f.length < 18) f.push(''); return f; }) },
-      g, mercado(),
+      g, mercado(), lista(),
       { range: 'Apps_Inversion!A1:J' + (D.A.length + 1), values: [['Nombre', 'Jurisdiccion', 'Regulador', 'Proteccion_Custodia', 'Comision_Referencia', 'Costo_Fondeo_Retiro', 'Monto_Tipico_COP', 'Moneda_Principal', 'Enlace_Verificacion', 'Nota_Riesgo']].concat(D.A) },
       { range: 'Noticias!A1:F1', values: [['Fecha', 'Tema', 'Titular', 'Fuente', 'Enlace', 'Hace']] },
       { range: "'Log_Auditoría'!A1:L1", values: [D.L] }
@@ -65,17 +72,18 @@ var PLANTILLA_CARTERA = (function () {
       fmt(0, 4, 6, 1, 2, 'CURRENCY', '"$"#,##0'), fmt(0, 6, 11, 1, 2, 'NUMBER', '#,##0.00'), fmt(0, 11, 12, 1, 2, 'CURRENCY', '"$"#,##0'), fmt(0, 12, 16, 1, 2, 'PERCENT', '0.00%'),
       fmt(1, 1, 21, 2, 3, 'NUMBER', '0.000000'), fmt(1, 1, 21, 3, 6, 'NUMBER', '#,##0.00'), fmt(1, 1, 21, 7, 8, 'CURRENCY', '"$"#,##0'),
       fmt(1, 1, 21, 8, 12, 'PERCENT', '0.00%'), fmt(1, 1, 21, 12, 14, 'NUMBER', '#,##0.00'), fmt(1, 1, 21, 14, 16, 'PERCENT', '0.00%'), fmt(1, 1, 21, 16, 17, 'NUMBER', '0.00'),
-      fmt(2, 0, 450, 0, COLS_GRAF, 'NUMBER', '0.#####'), fmt(6, 1, 20, 2, 3, 'NUMBER', '#,##0.00'), fmt(6, 1, 20, 3, 4, 'PERCENT', '0.00%'),
+      fmt(2, 0, 450, 0, COLS_GRAF, 'NUMBER', '0.#####'), fmt(6, 1, 20, 2, 3, 'NUMBER', '#,##0.00'), fmt(6, 1, 20, 3, 4, 'PERCENT', '0.00%'), fmt(6, 1, 40, 7, 8, 'NUMBER', '#,##0.00'),
       fmt(5, 1, 1000, 0, 12, 'TEXT', '@')
     ];
   }
   /** Para hojas creadas antes de la v2: agrega Mercado y amplía Graficos. ids = {titulo: sheetId}. */
   function migracionV2(ids) {
     var req = [];
-    if (ids.Mercado === undefined) req.push({ addSheet: { properties: { title: 'Mercado', gridProperties: { rowCount: 50, columnCount: 6 } } } });
+    if (ids.Mercado === undefined) req.push({ addSheet: { properties: { title: 'Mercado', gridProperties: { rowCount: 50, columnCount: 26 } } } });
+    else req.push({ updateSheetProperties: { properties: { sheetId: ids.Mercado, gridProperties: { rowCount: 50, columnCount: 26 } }, fields: 'gridProperties.rowCount,gridProperties.columnCount' } });
     req.push({ updateSheetProperties: { properties: { sheetId: ids.Graficos, gridProperties: { rowCount: 450, columnCount: COLS_GRAF } }, fields: 'gridProperties.rowCount,gridProperties.columnCount' } });
     req.push(fmt(ids.Graficos, 0, 450, 0, COLS_GRAF, 'NUMBER', '0.#####'));
-    return { requests: req, data: [graficos(), mercado()] };
+    return { requests: req, data: [graficos(), mercado(), lista()] };
   }
-  return { pestanas: pestanas, valores: valores, formatos: formatos, migracionV2: migracionV2, graficos: graficos, mercado: mercado, MERCADO: MERCADO, SLOTS: SLOTS, COLS_GRAF: COLS_GRAF, VERSION: 2 };
+  return { pestanas: pestanas, valores: valores, formatos: formatos, migracionV2: migracionV2, graficos: graficos, mercado: mercado, lista: lista, LISTA: LISTA, MERCADO: MERCADO, SLOTS: SLOTS, COLS_GRAF: COLS_GRAF, VERSION: 3 };
 })();

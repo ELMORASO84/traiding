@@ -1,5 +1,5 @@
 // Mi Cartera: guarda la app para abrir rápido. Los datos siempre se piden en vivo a Google.
-const CACHE = 'mi-cartera-1.8.0'; // cambia junto con version.json y VERSION_APP en index.html
+const CACHE = 'mi-cartera-1.8.1'; // cambia junto con version.json y VERSION_APP en index.html
 const ARCHIVOS = ['./', 'index.html', 'motor.js', 'plantilla.js', 'google.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ARCHIVOS)).then(() => self.skipWaiting()));
