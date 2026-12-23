@@ -633,7 +633,8 @@ function pintarActivos(res){
       k.push(el('h3',{text:'Precio en los últimos 6 meses',style:'margin-top:12px;font-size:15px'}),cb);
       setTimeout(()=>grafico(cb,[{nombre:'Precio',color:COLORES[i%COLORES.length],pts:recortar(series[a.simbolo],180)}],{area:true,fmt:v=>N(v),fmtTip:v=>conPesos(v,a,res.tasa),alto:170,ref:a.unidades>0&&a.precioPromedio>0?a.precioPromedio:NaN,refTxt:'Tu precio de compra'}),0);
       if(!(a.unidades>0))k.push(el('p',{cls:'soft',text:'Cuando anotes unidades en Ajustes, aquí verás tu peso en la cartera comparado con tu meta.'}));
-    }else k.push(el('div',{cls:'nota',text:/^BVC:/.test(a.simbolo)?'📉 Google no publica el historial de precios de la Bolsa de Colombia, por eso '+corto(a.simbolo)+' no tiene gráfico. El precio viene de tu hoja (precio manual de respaldo): actualízalo en Ajustes cuando cambie.':'Todavía no hay historial de precios para este activo.'}));
+    }else if(!/^BVC:/.test(a.simbolo))k.push(el('div',{cls:'nota',text:'Todavía no hay historial de precios para este activo.'}));
+    if(/^BVC:/.test(a.simbolo))k.push(el('h3',{text:'Precio en el último año',style:'margin-top:12px;font-size:15px'}),graficoTV(a.simbolo),el('p',{cls:'soft',text:'Gráfico de TradingView. Toca 1A o 5A para cambiar el periodo. El precio se actualiza solo cada vez que abres la app.'}));
     const lo=clamp(a.wObj-a.tolerancia),hi=clamp(a.wObj+a.tolerancia);
     k.push(el('h3',{text:'¿Cómo va frente a tu meta?',style:'margin-top:14px;font-size:15px'}),
       el('div',{cls:'meter','aria-label':'Hoy '+formatoPct(a.wActual)+', meta '+formatoPct(a.wObj)},[el('div',{cls:'band',style:'left:'+lo+'%;width:'+(hi-lo)+'%'}),el('div',{cls:'goal',style:'left:'+clamp(a.wObj)+'%'}),el('div',{cls:'now',style:'left:'+clamp(a.wActual)+'%'})]),
@@ -664,6 +665,12 @@ function botonCompre(sim,uSug,precio){const box=el('div',{style:'margin-top:8px'
       catch(e){ok.disabled=false;msg.textContent='No pude guardar: '+textoError(e);}};
     box.replaceChildren(el('div',{cls:'pos',style:'margin-top:6px'},[el('label',{text:'¿Cuántas unidades compraste?'}),uI,el('label',{text:'¿A qué precio por unidad? '+(usd?'(US$)':'($)')}),pI,el('p',{cls:'soft',text:'Lo ves en el comprobante de tu app de inversión. Si no es exacto, corrígelo.'}),msg,ok]));};
   box.append(b);return box;}
+const tvNodos={};
+function graficoTV(sym){const k='BVC:'+corto(sym);if(tvNodos[k])return tvNodos[k];
+  const box=el('div',{cls:'tradingview-widget-container',style:'min-height:400px;border-radius:14px;overflow:hidden;margin-top:6px'},[el('div',{cls:'tradingview-widget-container__widget'})]);
+  const sc=document.createElement('script');sc.src='https://s3.tradingview.com/external-embedding/embed-widget-symbol-overview.js';sc.async=true;
+  sc.textContent=JSON.stringify({symbols:[[corto(sym),k+'|12M']],chartOnly:false,width:'100%',height:400,locale:'es',colorTheme:'light',autosize:false,showVolume:false,chartType:'area',dateRanges:['12m|1D','60m|1W'],lineColor:'#0e9f8e',topColor:'rgba(14,159,142,.25)',bottomColor:'rgba(14,159,142,0)'});
+  box.append(sc);tvNodos[k]=box;return box;}
 function pintarPlan(res){
   const cont=$('plan'),p=ultimo.params;cont.replaceChildren(el('h2',{cls:'vt',text:'Tu plan del mes'}));if(avisoCompra){cont.append(el('p',{cls:'calc',text:avisoCompra}));avisoCompra=null;}
   if(!res.ok){cont.append(el('section',{cls:'card err'},[el('h3',{text:'Primero hay que corregir unos datos'}),el('ul',{cls:'list'},res.errores.map(t=>el('li',{text:t}))),el('p',{cls:'soft',text:'Ve a Ajustes para arreglarlos.'})]));return;}
@@ -1090,8 +1097,8 @@ if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
 
 /* ================= Versión =================
    Al publicar: cambiar VERSION_APP, version.json y CACHE en sw.js a la vez. */
-const VERSION_APP='1.8.3',FECHA_VERSION='23 dic 2026';
-const CAMBIOS=['Plan: botón "✅ Ya lo compré" en cada compra. Anota tus unidades y precio, y la app los guarda en Ajustes con tu precio promedio.','El precio de ICOLCAP se actualiza solo cada vez que abres la app.','Tu reparto sugerido muestra las unidades que comprarías de cada ETF.','Al usar el reparto sugerido, quedan en Ajustes tus metas, tu perfil y el aporte del mes.'];
+const VERSION_APP='1.8.4',FECHA_VERSION='23 dic 2026';
+const CAMBIOS=['Activos: ICOLCAP ya tiene gráfico del último año y de 5 años (de TradingView).','Plan: botón "✅ Ya lo compré" en cada compra. Anota tus unidades y precio, y la app los guarda en Ajustes con tu precio promedio.','El precio de ICOLCAP se actualiza solo cada vez que abres la app.','Tu reparto sugerido muestra las unidades que comprarías de cada ETF.','Al usar el reparto sugerido, quedan en Ajustes tus metas, tu perfil y el aporte del mes.'];
 $('verTop').textContent='v'+VERSION_APP;$('verMas').textContent='Versión '+VERSION_APP+' · '+FECHA_VERSION;
 $('verCambios').replaceChildren(...CAMBIOS.map(t=>el('li',{text:t})));
 async function buscarVersion(){const e=$('verEstado');e.textContent='Revisando…';
