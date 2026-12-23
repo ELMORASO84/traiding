@@ -527,7 +527,7 @@ function pintarCinta(res){
   mercado.forEach(m=>{const s=series[m.sym];let c=isFinite(m.chg)?m.chg:cambioDia(s);const pr=isFinite(m.precio)?m.precio:(s?s[s.length-1].v:NaN);if(!isFinite(pr))return;
     items.push([m.nombre,(/^CURRENCY:/.test(m.sym)?'$ '+N(pr,0):'US$ '+N(pr)),c]);});
   if(!mercado.length&&res&&res.tasa)items.push(['Dólar','$ '+N(res.tasa,0),cambioDia(series.USDCOP)]);
-  (res&&res.activos||[]).forEach(a=>{if(mercado.some(m=>corto(m.sym)===corto(a.simbolo)))return;items.push([corto(a.simbolo),MON(a)+N(a.precio),cambioDia(series[a.simbolo])]);});
+  (res&&res.activos||[]).forEach(a=>{if(mercado.some(m=>corto(m.sym)===corto(a.simbolo)))return;items.push([corto(a.simbolo),MON(a)+N(a.precio),(cambiosBVC[corto(a.simbolo)]??cambioDia(series[a.simbolo]))]);});
   const nodos=items.map(([n,v,c])=>el('span',{cls:'tick'},[el('b',{text:n}),el('span',{cls:'pr',text:v}),c==null||!isFinite(c)?el('span',{cls:'ch',text:' '}):el('span',{cls:'ch '+(c>=0?'u':'d'),text:(c>=0?'▲ ':'▼ ')+formatoPct(Math.abs(c),2)+' hoy'})]));
   if(nodos.length)$('tape').replaceChildren(...nodos,...nodos.map(n=>n.cloneNode(true)));
 }
@@ -1013,15 +1013,27 @@ function textoError(e){const c=e&&e.code;
   if(c==='clave')return 'La conexión de este celular ya no es válida. Pide de nuevo tu enlace de conexión.';
   return (e&&e.message)||String(e);}
 
+/* Bolsa de Colombia: Google no publica estos precios; los traigo de TradingView (público) y actualizo el precio de respaldo en la hoja. */
+async function precioBVC(sim){const c=new AbortController(),t=setTimeout(()=>c.abort(),7000);
+  try{const r=await fetch('https://scanner.tradingview.com/symbol?symbol='+encodeURIComponent('BVC:'+corto(sim))+'&fields=close,change&no_404=true',{signal:c.signal});if(!r.ok)return null;const j=await r.json();return j&&j.close>0?{p:Number(j.close),ch:Number(j.change)/100}:null;}
+  catch(e){return null;}finally{clearTimeout(t);}}
+let cambiosBVC={};
+async function preciosColombia(activos){const bvc=activos.filter(a=>/^BVC:/.test(a.simbolo));if(!activos.some(a=>corto(a.simbolo)==='ICOLCAP'))bvc.push({simbolo:'BVC:ICOLCAP',soloLista:true});
+  const res=await Promise.all(bvc.map(a=>precioBVC(a.simbolo)));const pos=[];
+  bvc.forEach((a,i)=>{const x=res[i];if(!x)return;preciosLista[corto(a.simbolo)]=x.p;cambiosBVC[corto(a.simbolo)]=x.ch;if(a.soloLista)return;
+    a.precio=x.p;a.fuente='LIVE';
+    if(!(Math.abs((a.precioManual||0)-x.p)/x.p>0.002))return;a.precioManual=x.p;
+    const v=[a.unidades,a.precioPromedio,x.p,a.wObj];if(v.every(n=>isFinite(n)&&n>=0))pos.push({fila:a.fila,valores:v});});
+  if(pos.length)guardarEnHoja({param:new Array(17).fill(null),pos}).catch(()=>{});}
 async function cargar(){
   $('upd').disabled=true;
   try{
     if(!modo()){mostrarConectar();return;}
     $('enviarCelP').hidden=modo()!=='script';
     const [par,car,log,gra,apps,news,mer,lis]=await leerVarios(['Parametros!A2:B18','Cartera!A2:R21','@log8','Graficos!A1:BD400','Apps_Inversion!A2:J12','Noticias!A2:F20','Mercado!A2:D12','Mercado!G2:H30']);
-    const fecha=hoy(),params=armarParams(par),activos=armarActivos(car);
+    const fecha=hoy(),params=armarParams(par),activos=armarActivos(car);preciosLista={};cambiosBVC={};await preciosColombia(activos);
     series=armarSeries(gra);mercado=(mer||[]).filter(r=>r[0]).map(r=>({sym:String(r[0]).trim(),nombre:String(r[1]||corto(r[0])),precio:num(r[2]),chg:num(r[3])}));
-    preciosLista={};(lis||[]).forEach(r=>{const x=num(r[1]);if(r[0]&&x>0)preciosLista[corto(r[0])]=x;});appsCat=apps.filter(b=>b[0]).map(b=>({nombre:String(b[0]).trim(),moneda:String(b[7]||'').trim().toUpperCase()}));crudo={params,car};
+    (lis||[]).forEach(r=>{const x=num(r[1]);if(r[0]&&x>0)preciosLista[corto(r[0])]=x;});appsCat=apps.filter(b=>b[0]).map(b=>({nombre:String(b[0]).trim(),moneda:String(b[7]||'').trim().toUpperCase()}));crudo={params,car};
     ultimo={params,activos,histPrev:histDesdeLog(log,activos,fecha),series:{},fechaISO:fecha};
     const res=motorPuro(ultimo);
     pintar(res,log,fecha,apps);pintarAjustes();pintarNoticias(news);
@@ -1064,7 +1076,7 @@ if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
 
 /* ================= Versión =================
    Al publicar: cambiar VERSION_APP, version.json y CACHE en sw.js a la vez. */
-const VERSION_APP='1.8.1',FECHA_VERSION='22 dic 2026';
+const VERSION_APP='1.8.2',FECHA_VERSION='22 dic 2026';
 const CAMBIOS=['En Ajustes, cada precio en dólares muestra su valor en pesos.','El signo de moneda y su valor siempre van juntos, en todas las ventanas.','En "¿Quién ha ganado más?" eliges qué ETF comparar y lees qué indica el gráfico.','La app muestra su versión y te avisa cuando hay una nueva.'];
 $('verTop').textContent='v'+VERSION_APP;$('verMas').textContent='Versión '+VERSION_APP+' · '+FECHA_VERSION;
 $('verCambios').replaceChildren(...CAMBIOS.map(t=>el('li',{text:t})));
