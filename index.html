@@ -174,6 +174,11 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
 .sug-r i{width:12px;height:12px;border-radius:4px;margin-top:5px}.sug-r b{font-size:15px}.sug-r p{margin:2px 0 0;font-size:14px;color:var(--soft)}
 .sug-r .pc{font:800 20px Manrope,sans-serif;text-align:right}.sug-r .pc small{display:block;font:500 12px Inter,sans-serif;color:var(--soft)}
 .barra-ac{display:flex;height:14px;border-radius:99px;overflow:hidden;margin:8px 0 4px}
+.vs{margin:6px 0}.vs-r{display:grid;grid-template-columns:minmax(0,1.3fr) 1fr 64px;gap:8px;align-items:center;padding:5px 0;font-size:13px}
+.vs-r.yo{font-weight:700;font-size:14px}.vs-b{position:relative;height:12px;background:#eef1f6;border-radius:99px}.vs-b:after{content:'';position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:#9aa5b8}
+.vs-b i{position:absolute;top:0;bottom:0;border-radius:99px}.vs-r b{text-align:right}.vs-r b.u,.kpis b.u{color:var(--up)}.vs-r b.d,.kpis b.d{color:var(--down)}
+.vs-box .kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:6px 0}.vs-box .kpis div{background:var(--bg);border-radius:12px;padding:8px}.vs-box .kpis small{display:block;color:var(--soft);font-size:12px}.vs-box .kpis b{font-size:14px}
+.comprado{display:inline-block;background:var(--okf,#e3f7f3);color:var(--up);border:1.5px solid var(--up);border-radius:99px;padding:6px 12px;font-weight:800;font-size:14px;margin-bottom:6px}
 .explica{background:#eef4ff;border:1px solid #c9d8ff;border-radius:14px;padding:12px 14px;margin-top:12px;font-size:15px}
 .sim-res{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
 .sim-c{border-radius:16px;padding:14px;color:#fff;position:relative;overflow:hidden}
@@ -322,6 +327,7 @@ nav button.on{color:var(--blue);background:var(--infof)}
     </div>
     <div id="mezcla"></div>
     <div id="simOut"></div>
+    <div id="pasado"></div>
   </section>
 
   <section class="view" id="v-ajustes">
@@ -461,7 +467,7 @@ function grafico(box,sets,o){o=o||{};box.replaceChildren();sets=sets.filter(s=>s
   const w=Math.max(260,box.clientWidth||600),h=o.alto||220,pl=o.nombres?48:6,pr=o.nombres?Math.min(104,w*.27):o.ejeDer===false?6:56,pt=10,pb=22;
   let t0=Infinity,t1=-Infinity,v0=Infinity,v1=-Infinity;sets.forEach(s=>s.pts.forEach(p=>{t0=Math.min(t0,p.t);t1=Math.max(t1,p.t);v0=Math.min(v0,p.v);v1=Math.max(v1,p.v);}));
   [o.meta,...(o.banda||[]),o.ref].forEach(v=>{if(isFinite(v)){v0=Math.min(v0,v);v1=Math.max(v1,v);}});
-  const pad=(v1-v0)*.08||Math.abs(v1)*.05||1;v0-=pad;v1+=pad;
+  const pad=(v1-v0)*.08||Math.abs(v1)*.05||1;v0-=pad;v1+=pad;if(o.min0)v0=Math.max(v0,0);
   const X=t=>pl+(t-t0)/(t1-t0||1)*(w-pl-pr),Y=v=>pt+(h-pt-pb)*(1-(v-v0)/(v1-v0));
   const f=o.fmt||(v=>N(v));let s='';
   for(let k=0;k<=3;k++){const v=v0+(v1-v0)*k/3;s+='<line x1="'+pl+'" x2="'+(w-pr)+'" y1="'+Y(v)+'" y2="'+Y(v)+'" stroke="currentColor" stroke-opacity=".08"/>';if(o.ejeDer!==false)s+='<text x="'+(o.nombres?pl-6:w-pr+6)+'" y="'+(Y(v)+4)+'"'+(o.nombres?' text-anchor="end"':'')+' font-size="11" fill="currentColor" fill-opacity=".55">'+f(v)+'</text>';}
@@ -635,6 +641,7 @@ function pintarActivos(res){
       if(!(a.unidades>0))k.push(el('p',{cls:'soft',text:'Cuando anotes unidades en Ajustes, aquí verás tu peso en la cartera comparado con tu meta.'}));
     }else if(!/^BVC:/.test(a.simbolo))k.push(el('div',{cls:'nota',text:'Todavía no hay historial de precios para este activo.'}));
     if(/^BVC:/.test(a.simbolo))k.push(el('h3',{text:'Precio en el último año',style:'margin-top:12px;font-size:15px'}),graficoTV(a.simbolo),el('p',{cls:'soft',text:'Gráfico de TradingView. Toca 1A o 5A para cambiar el periodo. El precio se actualiza solo cada vez que abres la app.'}));
+    k.push(vsETF(a,ultimo.activos.find(o=>o.simbolo===a.simbolo)||{},res.tasa,i));
     const lo=clamp(a.wObj-a.tolerancia),hi=clamp(a.wObj+a.tolerancia);
     k.push(el('h3',{text:'¿Cómo va frente a tu meta?',style:'margin-top:14px;font-size:15px'}),
       el('div',{cls:'meter','aria-label':'Hoy '+formatoPct(a.wActual)+', meta '+formatoPct(a.wObj)},[el('div',{cls:'band',style:'left:'+lo+'%;width:'+(hi-lo)+'%'}),el('div',{cls:'goal',style:'left:'+clamp(a.wObj)+'%'}),el('div',{cls:'now',style:'left:'+clamp(a.wActual)+'%'})]),
@@ -652,8 +659,13 @@ function pintarActivos(res){
 
 function unidadesAprox(a,monto,tasa){const pr=a.precio*(a.moneda==='USD'?tasa:1);return pr>0?monto/pr:NaN;}
 let avisoCompra=null;
+const CLAVE_COMPRAS='miCartera.comprados.v1';
+function mesActual(){return hoy().slice(0,7);}
+function comprasMes(){try{const o=JSON.parse(localStorage.getItem(CLAVE_COMPRAS)||'{}');return o[mesActual()]||{};}catch(e){return {};}}
+function marcarComprado(sim,u,pr){try{const o=JSON.parse(localStorage.getItem(CLAVE_COMPRAS)||'{}');const m=mesActual();o[m]=o[m]||{};o[m][sim]={u,pr,f:hoy()};localStorage.setItem(CLAVE_COMPRAS,JSON.stringify(o));}catch(e){}}
 function botonCompre(sim,uSug,precio){const box=el('div',{style:'margin-top:8px'});const o=ultimo.activos.find(a=>a.simbolo===sim);if(!o)return box;
-  const usd=o.moneda==='USD',b=el('button',{type:'button',cls:'chip on',text:'✅ Ya lo compré'});
+  const ya=comprasMes()[sim];if(ya){box.append(el('div',{cls:'comprado'},['✅ Comprado (real) · '+N(ya.u,4)+' unidades el '+ya.f.slice(8,10)+'/'+ya.f.slice(5,7)]));}
+  const usd=o.moneda==='USD',b=el('button',{type:'button',cls:'chip on',text:ya?'➕ Anotar otra compra':'✅ Ya lo compré'});
   b.onclick=()=>{const uI=el('input',{type:'text',inputmode:'decimal',value:formatearTexto(String(Math.round(uSug*10000)/10000).replace('.',','),4)}),pI=el('input',{type:'text',inputmode:'decimal',value:formatearTexto(String(Math.round(precio*100)/100).replace('.',','),2)});
     uI.oninput=()=>uI.value=formatearTexto(uI.value,4);pI.oninput=()=>pI.value=formatearTexto(pI.value,2);
     const msg=el('p',{cls:'soft'}),ok=el('button',{type:'button',cls:'main',text:'Guardar mi compra'});
@@ -661,10 +673,87 @@ function botonCompre(sim,uSug,precio){const box=el('div',{style:'margin-top:8px'
       const u0=isFinite(o.unidades)?o.unidades:0,p0=isFinite(o.precioPromedio)?o.precioPromedio:0,u1=u0+du,pp=u1>0?(u0*p0+du*pr)/u1:pr;
       ok.disabled=true;msg.textContent='Guardando en tu hoja…';
       try{await guardarEnHoja({param:new Array(17).fill(null),pos:[{fila:o.fila,valores:[Math.round(u1*1e6)/1e6,Math.round(pp*100)/100,o.precioManual>0?o.precioManual:0,o.wObj]}]});
-        avisoCompra='✅ Anotado: ahora tienes '+N(u1,4)+' unidades de '+corto(sim)+' a un precio promedio de '+(usd?'US$ '+N(pp):formatoCOP(pp))+'. Ya quedó en Ajustes.';await cargar();}
+        marcarComprado(sim,du,pr);avisoCompra='✅ Anotado: ahora tienes '+N(u1,4)+' unidades de '+corto(sim)+' a un precio promedio de '+(usd?'US$ '+N(pp):formatoCOP(pp))+'. Ya quedó en Ajustes.';await cargar();}
       catch(e){ok.disabled=false;msg.textContent='No pude guardar: '+textoError(e);}};
     box.replaceChildren(el('div',{cls:'pos',style:'margin-top:6px'},[el('label',{text:'¿Cuántas unidades compraste?'}),uI,el('label',{text:'¿A qué precio por unidad? '+(usd?'(US$)':'($)')}),pI,el('p',{cls:'soft',text:'Lo ves en el comprobante de tu app de inversión. Si no es exacto, corrígelo.'}),msg,ok]));};
   box.append(b);return box;}
+function rendETF(a){const c=corto(a.simbolo),out={};if(perfBVC[c]){for(const d of [30,90,180,365])if(isFinite(perfBVC[c][d]))out[d]=perfBVC[c][d]/100;return out;}
+  const se=series[a.simbolo];if(!se||se.length<2)return out;const fin=se[se.length-1];
+  for(const d of [30,90,180,365]){const t=fin.t-d*86400000;if(se[0].t>t+5*86400000)continue;let ini=se[0];for(const p of se){if(p.t<=t)ini=p;else break;}if(ini.v>0)out[d]=fin.v/ini.v-1;}return out;}
+function barrasVs(filas){const max=Math.max(0.05,...filas.map(f=>Math.abs(f[1])));
+  return el('div',{cls:'vs'},filas.map(([t,v,yo])=>el('div',{cls:'vs-r'+(yo?' yo':'')},[el('span',{cls:'vs-t',text:t}),el('div',{cls:'vs-b'},[el('i',{style:(v>=0?'left:50%;':'right:50%;')+'width:'+(Math.abs(v)/max*50)+'%;background:'+(v>=0?'var(--up)':'var(--down)')})]),el('b',{cls:v>=0?'u':'d',text:(v>=0?'+':'−')+formatoPct(Math.abs(v),1)})])));}
+function vsETF(a,o,tasa,i){const box=el('div',{cls:'vs-box'},[el('h3',{text:'📊 Tu inversión vs. el ETF',style:'margin-top:14px;font-size:15px'})]);
+  const r=rendETF(a),et=[[30,'1 mes'],[90,'3 meses'],[180,'6 meses'],[365,'1 año']].filter(([d])=>isFinite(r[d])).map(([d,t])=>[corto(a.simbolo)+' en '+t,r[d]]);
+  const u=o.unidades,pp=o.precioPromedio;
+  if(!(u>0&&pp>0)){box.append(el('p',{cls:'soft',text:'Todavía no tienes compras anotadas de '+corto(a.simbolo)+'. Cuando compres, toca "✅ Ya lo compré" en Plan y aquí verás cómo va tu plata frente al ETF. Mientras tanto, en Simular → "¿Y si hubiera empezado antes?" puedes ver cómo te habría ido.'}));if(et.length)box.append(el('p',{cls:'soft',text:'Así le ha ido al ETF:'}),barrasVs(et));return box;}
+  const fx=a.moneda==='USD'?tasa:1,pag=u*pp*fx,hoy=u*a.precio*fx,g=a.precio/pp-1;
+  box.append(el('span',{cls:'comprado',style:'font-size:12px;padding:3px 10px',text:'✅ Real: tus compras anotadas'}),el('div',{cls:'kpis'},[el('div',{},[el('small',{text:'Pagaste'}),el('b',{text:formatoCOP(pag)})]),el('div',{},[el('small',{text:'Vale hoy'}),el('b',{text:formatoCOP(hoy)})]),el('div',{},[el('small',{text:'Ganas'}),el('b',{cls:g>=0?'u':'d',text:(hoy-pag>=0?'+':'−')+formatoCOP(Math.abs(hoy-pag))})])]),
+    barrasVs([['Tu inversión (desde tu compra)',g,true]].concat(et)),
+    el('p',{cls:'soft',text:'Tu barra compara el precio de hoy con tu precio promedio de compra'+(a.moneda==='USD'?' en dólares (sin contar el cambio del dólar)':'')+'. Las otras muestran cuánto subió o bajó el ETF en cada periodo, sin importar cuándo compraste.'}));
+  const se=series[a.simbolo];if(se&&se.length>1){const cb=el('div',{cls:'chart'});box.append(el('p',{cls:'soft',text:'Lo que valen tus '+N(u,4)+' unidades en los últimos 6 meses frente a lo que pagaste:',style:'margin-top:8px'}),cb);
+    setTimeout(()=>grafico(cb,[{nombre:'Tus unidades',color:COLORES[i%COLORES.length],pts:recortar(se,180).map(p=>({t:p.t,v:p.v*u*fx}))}],{area:true,fmt:v=>formatoCOP(v),alto:160,ref:pag,refTxt:'Lo que pagaste'}),0);}
+  return box;}
+/* ===== ¿Y si hubiera empezado antes? (con precios reales del pasado) ===== */
+let pasadoCfg={meses:12,monto:null,comp:'NYSEARCA:SPY'};
+function serieDe(sim){return series[sim]||(Object.entries(series).find(([k])=>corto(k)===corto(sim))||[])[1];}
+function correrPasado(lista,montoMes,meses,comp){
+  const fxS=series.USDCOP,usar=lista.filter(x=>x.w>0),sinDatos=usar.filter(x=>!serieDe(x.sim)||serieDe(x.sim).length<20).map(x=>corto(x.sim));
+  const ok=usar.filter(x=>!sinDatos.includes(corto(x.sim)));if(!ok.length)return {error:'No tengo precios del pasado de estos ETF.',sinDatos};
+  const tw=ok.reduce((a,x)=>a+x.w,0);const fin=Math.min(...ok.map(x=>{const se=serieDe(x.sim);return se[se.length-1].t;}));
+  const fechas=[];for(let m=meses;m>=1;m--){const d=new Date(fin);d.setMonth(d.getMonth()-m);fechas.push(d.getTime());}
+  if(ok.some(x=>serieDe(x.sim)[0].t>fechas[0]+6*86400000))return {error:'Solo tengo precios de unos '+Math.floor((fin-Math.max(...ok.map(x=>serieDe(x.sim)[0].t)))/2.6e9)+' meses hacia atrás. Elige un periodo más corto.',sinDatos};
+  const P=ultimo.params,fija=P.comisionFijaCOP||0,pct=P.comisionPct||0,spr=P.spreadPct||0;
+  const st={};ok.forEach(x=>st[x.sim]={u:0,mon:x.mon});let pend=0,puesto=0,costos=0,uc=0;const compras=[];
+  const valor=t=>{const fx=valorEn(fxS,t)||P.usdcopRespaldo||4000;return ok.reduce((a,x)=>a+st[x.sim].u*valorEn(serieDe(x.sim),t)*(x.mon==='USD'?fx:1),0);};
+  const cS=serieDe(comp);
+  fechas.forEach(t=>{const fx=valorEn(fxS,t)||P.usdcopRespaldo||4000;puesto+=montoMes;
+    // reglas de la app con datos hasta esa fecha
+    const e=structuredClone(ultimo);e.params.aporteMensualCOP=montoMes;e.params.efectivoPendienteCOP=pend;e.params.fondoEmergencia='SI';e.params.usdcopLive=fx;e.histPrev={};
+    e.activos=ok.map((x,i)=>({fila:200+i,simbolo:x.sim,moneda:x.mon,unidades:st[x.sim].u,precioPromedio:st[x.sim].u>0?1:0,precioManual:NaN,precio:valorEn(serieDe(x.sim),t),fuente:'LIVE',wObj:x.w/tw}));
+    const r=motorPuro(e);if(!r.ok){pend+=montoMes;return;}let gastado=0;
+    r.aporte.asignaciones.forEach(a=>{if(!(a.montoCOP>0))return;const x=ok.find(z=>z.sim===a.simbolo),pr=valorEn(serieDe(x.sim),t)*(x.mon==='USD'?fx:1);const c=a.costo&&isFinite(a.costo.total)?a.costo.total:0;
+      st[x.sim].u+=(a.montoCOP-c)/pr;gastado+=a.montoCOP;costos+=c;compras.push({t,sim:x.sim,m:a.montoCOP,c});});
+    pend=Math.max(0,pend+montoMes-gastado);
+    if(cS){const prc=valorEn(cS,t)*fx;const cc=fija+montoMes*pct+montoMes*spr;if(prc>0&&montoMes>cc)uc+=(montoMes-cc)/prc;}});
+  const tl=serieDe(ok[0].sim).filter(p=>p.t>=fechas[0]&&p.t<=fin);let acum=0,k=0;const pv=[],pp=[],pc=[];let pico=0,peor=0,diasPerd=0;
+  const ucA=[];if(cS){let u2=0;fechas.forEach(t=>{const fx=valorEn(fxS,t)||4000;const prc=valorEn(cS,t)*fx;const cc=fija+montoMes*pct+montoMes*spr;if(prc>0&&montoMes>cc)u2+=(montoMes-cc)/prc;ucA.push(u2);});}
+  // reconstruir valor diario con las unidades que se tenían en cada fecha
+  const stD={};ok.forEach(x=>stD[x.sim]=0);let ci=0;compras.sort((a,b)=>a.t-b.t);
+  tl.forEach(p=>{while(k<fechas.length&&fechas[k]<=p.t){acum+=montoMes;k++;}
+    while(ci<compras.length&&compras[ci].t<=p.t){const c=compras[ci];const x=ok.find(z=>z.sim===c.sim);const fx=valorEn(fxS,c.t)||4000;const pr=valorEn(serieDe(x.sim),c.t)*(x.mon==='USD'?fx:1);stD[c.sim]+=(c.m-c.c)/pr;ci++;}
+    const fx=valorEn(fxS,p.t)||4000;let v=0;ok.forEach(x=>{v+=stD[x.sim]*valorEn(serieDe(x.sim),p.t)*(x.mon==='USD'?fx:1);});
+    const pendHoy=acum-compras.filter(c=>c.t<=p.t).reduce((a,c)=>a+c.m,0);v+=Math.max(0,pendHoy);
+    pv.push({t:p.t,v});pp.push({t:p.t,v:acum});if(cS&&k>0)pc.push({t:p.t,v:ucA[k-1]*valorEn(cS,p.t)*fx+0});
+    pico=Math.max(pico,v);if(pico>0)peor=Math.min(peor,v/pico-1);if(v<acum)diasPerd++;});
+  const vf=pv.length?pv[pv.length-1].v:0,cf=pc.length?pc[pc.length-1].v:NaN;
+  return {pv,pp,pc,puesto:acum,vf,cf,peor,diasPerd,dias:pv.length,costos,sinDatos,usados:ok.map(x=>corto(x.sim)),fechas};}
+function pintarPasado(){const box=$('pasado');if(!ultimo){box.replaceChildren();return;}
+  const lista=mezcla||mezclaBase();if(pasadoCfg.monto==null)pasadoCfg.monto=ultimo.params.aporteMensualCOP||200000;
+  const mI=el('input',{type:'text',inputmode:'numeric',value:formatearTexto(String(pasadoCfg.monto),0),'aria-label':'Monto mensual'});let tM=null;
+  mI.oninput=()=>{mI.value=formatearTexto(mI.value,0);clearTimeout(tM);tM=setTimeout(()=>{pasadoCfg.monto=leerTexto(mI.value)||0;pintarResPasado();},500);};
+  const per=el('div',{cls:'seg seg3'},[[3,'3 meses'],[6,'6 meses'],[12,'1 año']].map(([m,t])=>{const b=el('button',{type:'button',cls:m===pasadoCfg.meses?'on':'',text:t});b.onclick=()=>{pasadoCfg.meses=m;[...per.children].forEach(x=>x.classList.toggle('on',x===b));pintarResPasado();};return b;}));
+  box.replaceChildren(el('section',{cls:'card',style:'border:2px dashed var(--gold)'},[el('span',{cls:'chip',style:'background:var(--gold);color:#1a1200;font-weight:800',text:'SIMULACIÓN CON PRECIOS REALES DEL PASADO'}),
+    el('h2',{style:'margin-top:8px'},[el('span',{cls:'ic',text:'⏪'}),'¿Y si hubiera empezado antes?']),
+    el('p',{cls:'soft',text:'Imagina que cada mes ponías una plata y la app te decía qué comprar, con tu reparto de arriba. Uso los precios que de verdad tuvieron los ETF y cobro las comisiones. Cada mes la app solo "ve" los precios hasta ese día, como te pasaría en la vida real. No toca tus datos reales.'}),
+    el('p',{cls:'q-s',text:'¿Cuánto pondrías cada mes?'}),el('div',{cls:'pref'},[el('span',{text:'$'}),mI]),el('p',{cls:'q-s',text:'¿Desde hace cuánto?'}),per,el('div',{id:'pasadoRes'})]));pintarResPasado();}
+function pintarResPasado(){const out=$('pasadoRes');if(!out)return;const lista=mezcla||mezclaBase(),m=pasadoCfg.monto;
+  if(!(m>0)){out.replaceChildren(el('p',{cls:'aviso-g',text:'Escribe cuánto pondrías cada mes.'}));return;}
+  const R=correrPasado(lista,m,pasadoCfg.meses,pasadoCfg.comp);
+  const nota=R.sinDatos&&R.sinDatos.length?el('p',{cls:'soft',text:'No incluyo '+R.sinDatos.join(', ')+' porque no tengo sus precios del pasado'+(R.sinDatos.includes('ICOLCAP')?' (Google no los publica)':'')+'. Su parte se reparte entre los demás.'}):null;
+  if(R.error){out.replaceChildren(...[el('p',{cls:'aviso-g',text:R.error}),nota].filter(Boolean));return;}
+  const g=R.vf-R.puesto,gc=R.cf-R.puesto,cb=el('div',{cls:'chart'});
+  const sets=[{nombre:'Con las reglas de la app',color:'#2453d6',pts:R.pv},{nombre:'Todo en S&P 500',color:'#d4a72c',pts:R.pc},{nombre:'Lo que pusiste',color:'#9aa5b8',pts:R.pp,guion:true}];
+  const mejor=isFinite(gc)?(R.vf>=R.cf?'Con las reglas de la app te habría ido mejor que poniendo todo en el S&P 500, por '+formatoCOP(R.vf-R.cf)+'.':'Poniendo todo en el S&P 500 te habría ido mejor, por '+formatoCOP(R.cf-R.vf)+'. Repartir no siempre gana: protege en las caídas, pero a veces sube menos.'):'';
+  out.replaceChildren(...[el('h3',{text:'Resultado ('+R.usados.join(', ')+')',style:'margin-top:16px'}),
+    el('div',{cls:'vs-box'},[el('div',{cls:'kpis'},[el('div',{},[el('small',{text:'Pusiste'}),el('b',{text:formatoCOP(R.puesto)})]),el('div',{},[el('small',{text:'Tendrías hoy'}),el('b',{text:formatoCOP(R.vf)})]),el('div',{},[el('small',{text:g>=0?'Ganancia':'Pérdida'}),el('b',{cls:g>=0?'u':'d',text:(g>=0?'+':'−')+formatoCOP(Math.abs(g))+' ('+formatoPct(Math.abs(g)/R.puesto,1)+')'})])])]),
+    cb,el('div',{style:'display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;margin:4px 0 8px'},sets.filter(x=>x.pts&&x.pts.length).map(x=>el('span',{},[el('i',{style:'display:inline-block;width:14px;height:4px;border-radius:2px;vertical-align:middle;margin-right:6px;background:'+x.color}),x.nombre]))),
+    el('div',{cls:'explica'},[el('b',{text:'Lo bueno y lo malo'}),el('ul',{cls:'list',style:'margin:6px 0 0'},[
+      el('li',{text:'Peor caída en el camino: '+formatoPct(Math.abs(R.peor),1)+' desde su punto más alto.'}),
+      el('li',{text:'Días en que ibas perdiendo (valías menos de lo que pusiste): '+R.diasPerd+' de '+R.dias+'.'}),
+      el('li',{text:'Comisiones y costos pagados: '+formatoCOP(R.costos)+'.'}),
+      mejor?el('li',{text:mejor}):null])]),nota,
+    el('p',{cls:'soft',text:'Ojo: la app no adivina precios; solo reparte con reglas fijas. Que haya funcionado en el pasado no garantiza que funcione igual en el futuro, y en la bolsa se puede perder plata.'})].filter(Boolean));
+  setTimeout(()=>grafico(cb,sets,{fmt:v=>Math.abs(v)>=1e6?'$ '+N(v/1e6,1)+' M':formatoCOP(v),fmtTip:v=>formatoCOP(v),alto:220,min0:true}),0);}
 const tvNodos={};
 function graficoTV(sym){const k='BVC:'+corto(sym);if(tvNodos[k])return tvNodos[k];
   const box=el('div',{cls:'tradingview-widget-container',style:'min-height:400px;border-radius:14px;overflow:hidden;margin-top:6px'},[el('div',{cls:'tradingview-widget-container__widget'})]);
@@ -683,7 +772,7 @@ function pintarPlan(res){
   cont.append(el('section',{cls:'card'},[el('div',{cls:'plan-top'},[dona(compras.map(x=>({v:x.montoCOP,color:COLORES[res.activos.findIndex(a=>a.simbolo===x.simbolo)%COLORES.length]})).concat(res.aporte.efectivoSinInvertir>0?[{v:res.aporte.efectivoSinInvertir,color:'#9aa5b8'}]:[]),formatoCOP(C)),
     el('div',{},[el('h2',{text:'Este mes inviertes '+formatoCOP(res.aporte.sumaAsignada||compras.reduce((s,x)=>s+x.montoCOP,0)),style:'margin-bottom:4px'}),el('p',{cls:'soft',text:'Se reparte para acercar cada ETF a tu meta, sin vender nada. Si una compra sale muy cara por la comisión, esa plata se guarda para el próximo mes.'})])])]));
   const pasos=el('section',{cls:'card'},[el('h2',{text:'Paso a paso'})]);let n=0;
-  compras.forEach(x=>{const i=res.activos.findIndex(a=>a.simbolo===x.simbolo),a=res.activos[i];n++;const u=unidadesAprox(a,x.montoCOP,res.tasa);
+  compras.forEach(x=>{const i=res.activos.findIndex(a=>a.simbolo===x.simbolo),a=res.activos[i];n++;const u=unidadesAprox(a,x.montoCOP-(x.costo&&x.costo.total||0),res.tasa);
     pasos.append(el('div',{cls:'paso'},[el('div',{cls:'n',style:'background:'+COLORES[i%COLORES.length],text:String(n)}),el('div',{},[el('h3',{text:'Compra '+nombreDe(a.simbolo)+' ('+corto(a.simbolo)+')'}),el('div',{cls:'m',text:formatoCOP(x.montoCOP)}),
       el('div',{cls:'soft',text:'Son unas '+N(u,u<1?4:2)+' unidades a '+conPesos(a.precio,a,res.tasa)+' cada una. Costo aproximado de la compra: '+formatoCOP(x.costo.total)+'.'}),el('div',{cls:'soft',text:'Dónde: '+dondeOperar(a.moneda,appsCat)+'.'}),botonCompre(a.simbolo,u,a.precio)])]));});
   res.aporte.excluidosPorFriccion.forEach(e=>{n++;pasos.append(el('div',{cls:'paso'},[el('div',{cls:'n',style:'background:#9aa5b8',text:String(n)}),el('div',{},[el('h3',{text:'No compres '+corto(e.simbolo)+' este mes'}),el('div',{cls:'soft',text:'Con '+formatoCOP(e.montoPropuesto)+' la comisión se llevaría el '+formatoPct(e.ratio,1)+'. Mejor juntarlo con el próximo aporte.'})])]));});
@@ -725,7 +814,7 @@ function explicacion(e,r,comp){const metas=e.activos.filter(a=>a.wObj>0);let t;
   return el('div',{cls:'explica'},[el('b',{text:'💡 ¿Por qué así? '}),t]);}
 function aplicarMezcla(e,lista){const act=[];lista.forEach((x,i)=>{const o=e.activos.find(a=>corto(a.simbolo)===corto(x.sim));if(o){o.wObj=x.w/100;act.push(o);}else{const pr=precioDe(x.sim);act.push({fila:100+i,simbolo:x.sim,moneda:x.mon,unidades:0,precioPromedio:0,precioManual:NaN,precio:pr>0?pr:1,sinPrecio:!(pr>0),fuente:'LIVE',wObj:x.w/100});}});
   e.activos.forEach(a=>{if(!act.includes(a)&&a.unidades>0){a.wObj=0;act.push(a);}});e.activos=act;return e;}
-function simular(m){montoSim=m;
+function simular(m){montoSim=m;setTimeout(pintarResPasado,0);
   const out=$('simOut');if(!ultimo){out.replaceChildren(el('div',{cls:'card adv',text:'Primero deben cargar tus datos.'}));return;}
   if(!(m>0)){out.replaceChildren(el('div',{cls:'card adv',text:'Escribe un monto en pesos, por ejemplo 200.000.'}));return;}
   const e=structuredClone(ultimo);e.params.aporteMensualCOP=m;
@@ -945,7 +1034,7 @@ function pintarResultadoSug(){const R=respSug,out=$('sugRes');if(!out)return;con
   const filas=S.lista.map((x,i)=>el('div',{cls:'sug-r'},[el('i',{style:'background:'+col(i)}),el('div',{},[el('b',{text:corto(x.sim)+' · '+nombreDe(x.sim)}),el('p',{text:RAZON[x.t]||''})]),
     el('div',{cls:'pc'},[x.w+' %',el('small',{text:'≈ '+formatoCOP(total*x.w/100)+' del total'})])]));
   const compras=r.ok?r.aporte.asignaciones.filter(x=>x.montoCOP>0):[];
-  const lisC=compras.map(x=>{const a=e.activos.find(z=>z.simbolo===x.simbolo)||{};const ra=r.activos.find(z=>z.simbolo===x.simbolo);const u=ra&&!a.sinPrecio?unidadesAprox(ra,x.montoCOP,r.tasa):NaN;const k=S.lista.findIndex(z=>z.sim===x.simbolo);
+  const lisC=compras.map(x=>{const a=e.activos.find(z=>z.simbolo===x.simbolo)||{};const ra=r.activos.find(z=>z.simbolo===x.simbolo);const u=ra&&!a.sinPrecio?unidadesAprox(ra,x.montoCOP-(x.costo&&x.costo.total||0),r.tasa):NaN;const k=S.lista.findIndex(z=>z.sim===x.simbolo);
     return el('div',{cls:'sim-c',style:'background:linear-gradient(135deg,'+col(k<0?0:k)+','+col(k<0?0:k)+'cc)'},[el('h3',{text:corto(x.simbolo)+' · '+nombreDe(x.simbolo)}),el('div',{cls:'m',text:isFinite(u)?'≈ '+N(u,u<1?4:2)+' unidades':formatoCOP(x.montoCOP)}),
       el('div',{cls:'s',text:(isFinite(u)?formatoCOP(x.montoCOP)+' · precio '+(a.moneda==='USD'?'US$ '+N(a.precio):formatoCOP(a.precio))+' · ':'')+(x.simbolo.startsWith('BVC:')?'en una app colombiana como trii':'en Interactive Brokers')})]);});
   if(r.ok&&r.aporte.efectivoSinInvertir>0)lisC.push(el('div',{cls:'sim-c',style:'background:linear-gradient(135deg,#6b7689,#8b95a7)'},[el('h3',{text:'Guardar para el próximo mes'}),el('div',{cls:'m',text:formatoCOP(r.aporte.efectivoSinInvertir)}),el('div',{cls:'s',text:'La comisión saldría cara para ese pedacito.'})]));
@@ -996,7 +1085,7 @@ function pintar(res,log,fecha,brokers){
   pintarCinta(res);pintarInicio(res);pintarActivos(res);pintarPlan(res);pintarSugerido();
   $('log').replaceChildren(...(log.length?log.slice().reverse().map(r=>el('div',{cls:'log'},[el('span',{cls:r[3]==='OK'?'ok':'no',text:r[3]==='OK'?'OK':r[3]}),el('span',{text:String(r[0]).replace(' COT (UTC-5)','')+' · '+String(r[2]).replace('_',' ').toLowerCase()+' · huella '+String(r[7]||'').slice(0,10)+'…'})])):[el('p',{cls:'soft',text:'Todavía no hay registros.'})]));
   $('brokers').replaceChildren(...brokers.filter(b=>b[0]).map(b=>el('div',{cls:'broker'},[el('h3',{text:b[0]}),el('div',{cls:'soft',text:[b[1],b[2]].filter(Boolean).join(' · ')}),el('p',{text:'Comisión: '+(b[4]||'N/D')}),el('p',{cls:'soft',text:(b[6]||'')+(b[9]?' '+b[9]:'')}),/^https:\/\//.test(b[8]||'')?el('a',{href:b[8],target:'_blank',rel:'noopener',text:'Verificar en la fuente oficial'}):null])));
-  irA(vistaActual);mezcla=null;pintarMezcla();fijarMonto(leerTexto(montoIn.value)||ultimo.params.aporteMensualCOP||200000);
+  irA(vistaActual);mezcla=null;pintarMezcla();pintarPasado();fijarMonto(leerTexto(montoIn.value)||ultimo.params.aporteMensualCOP||200000);
 }
 function redibujar(){if(!resUlt)return;if(vistaActual==='inicio'){dibujarMercado();dibujarComp();}if(vistaActual==='activos')pintarActivos(resUlt);}
 let rzT=null;new ResizeObserver(()=>{clearTimeout(rzT);rzT=setTimeout(redibujar,150);}).observe(document.querySelector('main'));
@@ -1036,12 +1125,12 @@ function textoError(e){const c=e&&e.code;
 
 /* Bolsa de Colombia: Google no publica estos precios; los traigo de TradingView (público) y actualizo el precio de respaldo en la hoja. */
 async function precioBVC(sim){const c=new AbortController(),t=setTimeout(()=>c.abort(),7000);
-  try{const r=await fetch('https://scanner.tradingview.com/symbol?symbol='+encodeURIComponent('BVC:'+corto(sim))+'&fields=close,change&no_404=true',{signal:c.signal});if(!r.ok)return null;const j=await r.json();return j&&j.close>0?{p:Number(j.close),ch:Number(j.change)/100}:null;}
+  try{const r=await fetch('https://scanner.tradingview.com/symbol?symbol='+encodeURIComponent('BVC:'+corto(sim))+'&fields=close,change,Perf.1M,Perf.3M,Perf.6M,Perf.Y&no_404=true',{signal:c.signal});if(!r.ok)return null;const j=await r.json();return j&&j.close>0?{p:Number(j.close),ch:Number(j.change)/100,perf:{30:j['Perf.1M'],90:j['Perf.3M'],180:j['Perf.6M'],365:j['Perf.Y']}}:null;}
   catch(e){return null;}finally{clearTimeout(t);}}
-let cambiosBVC={};
+let cambiosBVC={},perfBVC={};
 async function preciosColombia(activos){const bvc=activos.filter(a=>/^BVC:/.test(a.simbolo));if(!activos.some(a=>corto(a.simbolo)==='ICOLCAP'))bvc.push({simbolo:'BVC:ICOLCAP',soloLista:true});
   const res=await Promise.all(bvc.map(a=>precioBVC(a.simbolo)));const pos=[];
-  bvc.forEach((a,i)=>{const x=res[i];if(!x)return;preciosLista[corto(a.simbolo)]=x.p;cambiosBVC[corto(a.simbolo)]=x.ch;if(a.soloLista)return;
+  bvc.forEach((a,i)=>{const x=res[i];if(!x)return;preciosLista[corto(a.simbolo)]=x.p;cambiosBVC[corto(a.simbolo)]=x.ch;perfBVC[corto(a.simbolo)]=x.perf;if(a.soloLista)return;
     a.precio=x.p;a.fuente='LIVE';
     if(!(Math.abs((a.precioManual||0)-x.p)/x.p>0.002))return;a.precioManual=x.p;
     const v=[a.unidades,a.precioPromedio,x.p,a.wObj];if(v.every(n=>isFinite(n)&&n>=0))pos.push({fila:a.fila,valores:v});});
@@ -1097,8 +1186,8 @@ if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
 
 /* ================= Versión =================
    Al publicar: cambiar VERSION_APP, version.json y CACHE en sw.js a la vez. */
-const VERSION_APP='1.8.4',FECHA_VERSION='23 dic 2026';
-const CAMBIOS=['Activos: ICOLCAP ya tiene gráfico del último año y de 5 años (de TradingView).','Plan: botón "✅ Ya lo compré" en cada compra. Anota tus unidades y precio, y la app los guarda en Ajustes con tu precio promedio.','El precio de ICOLCAP se actualiza solo cada vez que abres la app.','Tu reparto sugerido muestra las unidades que comprarías de cada ETF.','Al usar el reparto sugerido, quedan en Ajustes tus metas, tu perfil y el aporte del mes.'];
+const VERSION_APP='1.9.0',FECHA_VERSION='23 dic 2026';
+const CAMBIOS=['Plan: cada compra anotada queda marcada "✅ Comprado (real)"; lo simulado lleva la etiqueta SIMULACIÓN.','Simular: nuevo "¿Y si hubiera empezado antes?", con precios reales del pasado, comisiones, peor caída y comparación con el S&P 500.','Activos: nuevo "Tu inversión vs. el ETF": compara tu ganancia con cómo le fue al ETF en 1, 3, 6 y 12 meses.','Activos: ICOLCAP ya tiene gráfico del último año y de 5 años (de TradingView).','Plan: botón "✅ Ya lo compré" en cada compra. Anota tus unidades y precio, y la app los guarda en Ajustes con tu precio promedio.','El precio de ICOLCAP se actualiza solo cada vez que abres la app.','Tu reparto sugerido muestra las unidades que comprarías de cada ETF.','Al usar el reparto sugerido, quedan en Ajustes tus metas, tu perfil y el aporte del mes.'];
 $('verTop').textContent='v'+VERSION_APP;$('verMas').textContent='Versión '+VERSION_APP+' · '+FECHA_VERSION;
 $('verCambios').replaceChildren(...CAMBIOS.map(t=>el('li',{text:t})));
 async function buscarVersion(){const e=$('verEstado');e.textContent='Revisando…';
