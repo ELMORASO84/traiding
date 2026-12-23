@@ -650,8 +650,22 @@ function pintarActivos(res){
 }
 
 function unidadesAprox(a,monto,tasa){const pr=a.precio*(a.moneda==='USD'?tasa:1);return pr>0?monto/pr:NaN;}
+let avisoCompra=null;
+function botonCompre(sim,uSug,precio){const box=el('div',{style:'margin-top:8px'});const o=ultimo.activos.find(a=>a.simbolo===sim);if(!o)return box;
+  const usd=o.moneda==='USD',b=el('button',{type:'button',cls:'chip on',text:'✅ Ya lo compré'});
+  b.onclick=()=>{const uI=el('input',{type:'text',inputmode:'decimal',value:formatearTexto(String(Math.round(uSug*10000)/10000).replace('.',','),4)}),pI=el('input',{type:'text',inputmode:'decimal',value:formatearTexto(String(Math.round(precio*100)/100).replace('.',','),2)});
+    uI.oninput=()=>uI.value=formatearTexto(uI.value,4);pI.oninput=()=>pI.value=formatearTexto(pI.value,2);
+    const msg=el('p',{cls:'soft'}),ok=el('button',{type:'button',cls:'main',text:'Guardar mi compra'});
+    ok.onclick=async()=>{const du=leerTexto(uI.value),pr=leerTexto(pI.value);if(!(du>0)||!(pr>0)){msg.textContent='Escribe las unidades y el precio que pagaste (mayores a cero).';return;}
+      const u0=isFinite(o.unidades)?o.unidades:0,p0=isFinite(o.precioPromedio)?o.precioPromedio:0,u1=u0+du,pp=u1>0?(u0*p0+du*pr)/u1:pr;
+      ok.disabled=true;msg.textContent='Guardando en tu hoja…';
+      try{await guardarEnHoja({param:new Array(17).fill(null),pos:[{fila:o.fila,valores:[Math.round(u1*1e6)/1e6,Math.round(pp*100)/100,o.precioManual>0?o.precioManual:0,o.wObj]}]});
+        avisoCompra='✅ Anotado: ahora tienes '+N(u1,4)+' unidades de '+corto(sim)+' a un precio promedio de '+(usd?'US$ '+N(pp):formatoCOP(pp))+'. Ya quedó en Ajustes.';await cargar();}
+      catch(e){ok.disabled=false;msg.textContent='No pude guardar: '+textoError(e);}};
+    box.replaceChildren(el('div',{cls:'pos',style:'margin-top:6px'},[el('label',{text:'¿Cuántas unidades compraste?'}),uI,el('label',{text:'¿A qué precio por unidad? '+(usd?'(US$)':'($)')}),pI,el('p',{cls:'soft',text:'Lo ves en el comprobante de tu app de inversión. Si no es exacto, corrígelo.'}),msg,ok]));};
+  box.append(b);return box;}
 function pintarPlan(res){
-  const cont=$('plan'),p=ultimo.params;cont.replaceChildren(el('h2',{cls:'vt',text:'Tu plan del mes'}));
+  const cont=$('plan'),p=ultimo.params;cont.replaceChildren(el('h2',{cls:'vt',text:'Tu plan del mes'}));if(avisoCompra){cont.append(el('p',{cls:'calc',text:avisoCompra}));avisoCompra=null;}
   if(!res.ok){cont.append(el('section',{cls:'card err'},[el('h3',{text:'Primero hay que corregir unos datos'}),el('ul',{cls:'list'},res.errores.map(t=>el('li',{text:t}))),el('p',{cls:'soft',text:'Ve a Ajustes para arreglarlos.'})]));return;}
   const C=res.aporte.C;
   if(res.aporte.bloqueado){cont.append(el('section',{cls:'card'},[el('div',{style:'font-size:48px;text-align:center'},['⏸️']),el('h2',{text:'Por ahora, no compres',style:'text-align:center'}),
@@ -664,10 +678,10 @@ function pintarPlan(res){
   const pasos=el('section',{cls:'card'},[el('h2',{text:'Paso a paso'})]);let n=0;
   compras.forEach(x=>{const i=res.activos.findIndex(a=>a.simbolo===x.simbolo),a=res.activos[i];n++;const u=unidadesAprox(a,x.montoCOP,res.tasa);
     pasos.append(el('div',{cls:'paso'},[el('div',{cls:'n',style:'background:'+COLORES[i%COLORES.length],text:String(n)}),el('div',{},[el('h3',{text:'Compra '+nombreDe(a.simbolo)+' ('+corto(a.simbolo)+')'}),el('div',{cls:'m',text:formatoCOP(x.montoCOP)}),
-      el('div',{cls:'soft',text:'Son unas '+N(u,u<1?4:2)+' unidades a '+conPesos(a.precio,a,res.tasa)+' cada una. Costo aproximado de la compra: '+formatoCOP(x.costo.total)+'.'}),el('div',{cls:'soft',text:'Dónde: '+dondeOperar(a.moneda,appsCat)+'.'})])]));});
+      el('div',{cls:'soft',text:'Son unas '+N(u,u<1?4:2)+' unidades a '+conPesos(a.precio,a,res.tasa)+' cada una. Costo aproximado de la compra: '+formatoCOP(x.costo.total)+'.'}),el('div',{cls:'soft',text:'Dónde: '+dondeOperar(a.moneda,appsCat)+'.'}),botonCompre(a.simbolo,u,a.precio)])]));});
   res.aporte.excluidosPorFriccion.forEach(e=>{n++;pasos.append(el('div',{cls:'paso'},[el('div',{cls:'n',style:'background:#9aa5b8',text:String(n)}),el('div',{},[el('h3',{text:'No compres '+corto(e.simbolo)+' este mes'}),el('div',{cls:'soft',text:'Con '+formatoCOP(e.montoPropuesto)+' la comisión se llevaría el '+formatoPct(e.ratio,1)+'. Mejor juntarlo con el próximo aporte.'})])]));});
   if(res.aporte.efectivoSinInvertir>0){n++;pasos.append(el('div',{cls:'paso'},[el('div',{cls:'n',style:'background:#9aa5b8',text:String(n)}),el('div',{},[el('h3',{text:'Guarda sin invertir'}),el('div',{cls:'m',text:formatoCOP(res.aporte.efectivoSinInvertir)}),el('div',{cls:'soft',text:'Anótalo en Ajustes como "Dinero pendiente por invertir" para que se sume el próximo mes.'})])]));}
-  n++;pasos.append(el('div',{cls:'paso'},[el('div',{cls:'n',style:'background:var(--up)',text:String(n)}),el('div',{},[el('h3',{text:'Anota tu compra'}),el('div',{cls:'soft',text:'Cuando compres, ve a Ajustes y escribe tus unidades y el precio que pagaste. Así la app sabe cómo vas.'})])]));
+  n++;pasos.append(el('div',{cls:'paso'},[el('div',{cls:'n',style:'background:var(--up)',text:String(n)}),el('div',{},[el('h3',{text:'Anota tu compra'}),el('div',{cls:'soft',text:'Cuando compres, toca "✅ Ya lo compré" en cada paso. La app suma tus unidades y calcula tu precio promedio en Ajustes, sin que escribas nada más.'})])]));
   cont.append(pasos);
 }
 
@@ -1076,8 +1090,8 @@ if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
 
 /* ================= Versión =================
    Al publicar: cambiar VERSION_APP, version.json y CACHE en sw.js a la vez. */
-const VERSION_APP='1.8.2',FECHA_VERSION='22 dic 2026';
-const CAMBIOS=['En Ajustes, cada precio en dólares muestra su valor en pesos.','El signo de moneda y su valor siempre van juntos, en todas las ventanas.','En "¿Quién ha ganado más?" eliges qué ETF comparar y lees qué indica el gráfico.','La app muestra su versión y te avisa cuando hay una nueva.'];
+const VERSION_APP='1.8.3',FECHA_VERSION='23 dic 2026';
+const CAMBIOS=['Plan: botón "✅ Ya lo compré" en cada compra. Anota tus unidades y precio, y la app los guarda en Ajustes con tu precio promedio.','El precio de ICOLCAP se actualiza solo cada vez que abres la app.','Tu reparto sugerido muestra las unidades que comprarías de cada ETF.','Al usar el reparto sugerido, quedan en Ajustes tus metas, tu perfil y el aporte del mes.'];
 $('verTop').textContent='v'+VERSION_APP;$('verMas').textContent='Versión '+VERSION_APP+' · '+FECHA_VERSION;
 $('verCambios').replaceChildren(...CAMBIOS.map(t=>el('li',{text:t})));
 async function buscarVersion(){const e=$('verEstado');e.textContent='Revisando…';
