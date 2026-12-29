@@ -398,7 +398,7 @@ tomarConexionDeUrl();
 addEventListener('hashchange',()=>{if(tomarConexionDeUrl())cargar();});
 async function api(params){const c=leerConexion();if(!c){const e=new Error('sin conexión');e.code='sin_conexion';throw e;}
   const q=new URLSearchParams(Object.assign({k:c.k},params));let r;
-  try{r=await fetch(c.u+'?'+q.toString(),{redirect:'follow',cache:'no-store'});}catch(e){const x=new Error('No hay internet o Google no respondió. Intenta de nuevo.');x.code='red';throw x;}
+  try{r=await fetch(c.u+'?'+q.toString(),{redirect:'follow',cache:'no-store'});}catch(e){const x=new Error(navigator.onLine===false?'No hay internet. Revisa tu conexión e intenta de nuevo.':'Tienes internet, pero Google no respondió desde tu hoja. Intenta de nuevo; si sigue igual, puede que la conexión de la app con tu hoja se haya perdido: escríbeme en el chat y te mando un enlace nuevo.');x.code='red';throw x;}
   let j;try{j=await r.json();}catch(e){const x=new Error('Google respondió algo inesperado. Intenta de nuevo en un momento.');x.code='raro';throw x;}
   if(!j.ok){const x=new Error(j.error||'Error desconocido');x.code=j.codigo||'api';throw x;}return j;}
 function modo(){return leerConexion()?'script':(MiGoogle.activo()?'google':null);}
@@ -1186,7 +1186,7 @@ if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
 
 /* ================= Versión =================
    Al publicar: cambiar VERSION_APP, version.json y CACHE en sw.js a la vez. */
-const VERSION_APP='1.9.0',FECHA_VERSION='23 dic 2026';
+const VERSION_APP='1.9.1',FECHA_VERSION='23 dic 2026';
 const CAMBIOS=['Plan: cada compra anotada queda marcada "✅ Comprado (real)"; lo simulado lleva la etiqueta SIMULACIÓN.','Simular: nuevo "¿Y si hubiera empezado antes?", con precios reales del pasado, comisiones, peor caída y comparación con el S&P 500.','Activos: nuevo "Tu inversión vs. el ETF": compara tu ganancia con cómo le fue al ETF en 1, 3, 6 y 12 meses.','Activos: ICOLCAP ya tiene gráfico del último año y de 5 años (de TradingView).','Plan: botón "✅ Ya lo compré" en cada compra. Anota tus unidades y precio, y la app los guarda en Ajustes con tu precio promedio.','El precio de ICOLCAP se actualiza solo cada vez que abres la app.','Tu reparto sugerido muestra las unidades que comprarías de cada ETF.','Al usar el reparto sugerido, quedan en Ajustes tus metas, tu perfil y el aporte del mes.'];
 $('verTop').textContent='v'+VERSION_APP;$('verMas').textContent='Versión '+VERSION_APP+' · '+FECHA_VERSION;
 $('verCambios').replaceChildren(...CAMBIOS.map(t=>el('li',{text:t})));
