@@ -4,21 +4,21 @@
  * La llave pública de Google (ID de cliente) va en GOOGLE_CLIENT_ID; no es secreta.
  */
 var GOOGLE_CLIENT_ID = '987829074534-4h290ut1p73nej60ku5hdfj2uc2ind70.apps.googleusercontent.com';
-var MiGoogle = (function () {
-  var ALCANCE = 'https://www.googleapis.com/auth/drive.file';
-  var CLAVE = 'miCartera.google.v1';
+function crearMiGoogle(CLAVE, ALCANCE, conMigrar) {
   var MARCA = { key: 'miCartera', value: 'v1' };
-  var cliente = null, gisListo = null;
+  var cliente = null;
 
   function cargarGis() {
-    if (gisListo) return gisListo;
+    if (window.__gisListo) return window.__gisListo;
+    var gisListo;
     gisListo = new Promise(function (ok, mal) {
       if (window.google && google.accounts && google.accounts.oauth2) return ok();
       var s = document.createElement('script');
       s.src = 'https://accounts.google.com/gsi/client'; s.async = true;
-      s.onload = function () { ok(); }; s.onerror = function () { gisListo = null; mal(new Error('No se pudo abrir el inicio de sesión de Google. Revisa tu internet.')); };
+      s.onload = function () { ok(); }; s.onerror = function () { window.__gisListo = null; mal(new Error('No se pudo abrir el inicio de sesión de Google. Revisa tu internet.')); };
       document.head.appendChild(s);
     });
+    window.__gisListo = gisListo;
     return gisListo;
   }
   function estado() { try { return JSON.parse(localStorage.getItem(CLAVE) || 'null'); } catch (e) { return null; } }
@@ -35,7 +35,7 @@ var MiGoogle = (function () {
           client_id: GOOGLE_CLIENT_ID, scope: ALCANCE,
           callback: function (r) {
             if (r.error || !r.access_token) return mal(new Error('Google no dio permiso (' + (r.error || 'sin respuesta') + ').'));
-            if (google.accounts.oauth2.hasGrantedAllScopes && !google.accounts.oauth2.hasGrantedAllScopes(r, ALCANCE)) return mal(new Error('Falta marcar el permiso de Google Drive. Vuelve a intentar y marca la casilla.'));
+            if (google.accounts.oauth2.hasGrantedAllScopes && !google.accounts.oauth2.hasGrantedAllScopes(r, ALCANCE)) return mal(new Error('Falta marcar la casilla de permiso de Google. Vuelve a intentar y márcala.'));
             var e = estado() || {};
             e.token = r.access_token; e.vence = Date.now() + (Number(r.expires_in) || 3600) * 1000;
             guardarEstado(e); ok(e.token);
@@ -115,9 +115,17 @@ var MiGoogle = (function () {
 
   function leer(rangos) {
     var id = estado().id;
-    return migrar(id).then(function () { return leer2(id, rangos); });
+    return (conMigrar ? migrar(id) : Promise.resolve()).then(function () { return leer2(id, rangos); });
   }
   function leer2(id, rangos) {
+    return leer3(id, rangos).catch(function (e) {
+      // Hojas sin la pestaña Compras (creadas antes): leer lo demás y devolver Compras vacía.
+      if (!rangos.some(function (r) { return /^Compras!/.test(r); })) throw e;
+      var otros = rangos.filter(function (r) { return !/^Compras!/.test(r); });
+      return leer3(id, otros).then(function (j) { var k = 0; j.valores = rangos.map(function (r) { return /^Compras!/.test(r) ? [] : j.valores[k++]; }); return j; });
+    });
+  }
+  function leer3(id, rangos) {
     var reales = rangos.map(function (r) { return r === '@log8' ? "'Log_Auditoría'!A2:L" : r; });
     var url = SHEETS + id + '/values:batchGet?valueRenderOption=FORMATTED_VALUE&' + reales.map(function (r) { return 'ranges=' + rangoUrl(r); }).join('&');
     return pedir(url).then(function (j) {
@@ -139,7 +147,20 @@ var MiGoogle = (function () {
       data.push({ range: 'Cartera!C' + x.fila + ':E' + x.fila, values: [x.valores.slice(0, 3)] });
       data.push({ range: 'Cartera!J' + x.fila, values: [[x.valores[3]]] });
     });
-    return pedir(SHEETS + id + '/values:batchUpdate', { method: 'POST', body: JSON.stringify({ valueInputOption: 'RAW', data: data }) });
+    var hecho = data.length ? pedir(SHEETS + id + '/values:batchUpdate', { method: 'POST', body: JSON.stringify({ valueInputOption: 'RAW', data: data }) }) : Promise.resolve();
+    if (!d.compra) return hecho;
+    return hecho.then(function () { return agregarCompra(id, d.compra); });
+  }
+  /** Historial de compras reales: pestaña Compras (se crea si no existe). */
+  function agregarCompra(id, c) {
+    var fx = c.moneda === 'USD' ? Number(c.dolar) || 1 : 1;
+    var fila = [c.fecha, c.simbolo, c.unidades, c.precio, c.moneda, fx, Math.round(c.unidades * c.precio * fx), c.nota || ''];
+    var anexar = function () { return pedir(SHEETS + id + '/values/' + rangoUrl('Compras!A:H') + ':append?valueInputOption=RAW&insertDataOption=INSERT_ROWS', { method: 'POST', body: JSON.stringify({ values: [fila] }) }); };
+    return anexar().catch(function () {
+      return pedir(SHEETS + id + ':batchUpdate', { method: 'POST', body: JSON.stringify({ requests: [{ addSheet: { properties: { title: 'Compras', gridProperties: { frozenRowCount: 1 } } } }] }) })
+        .then(function () { return pedir(SHEETS + id + '/values/' + rangoUrl('Compras!A1:H1') + '?valueInputOption=RAW', { method: 'PUT', body: JSON.stringify({ values: [['Fecha', 'Simbolo', 'Unidades', 'Precio_Unidad', 'Moneda', 'Dolar_COP', 'Monto_COP', 'Nota']] }) }); })
+        .then(anexar);
+    });
   }
 
   function agregarLog(fila) {
@@ -150,5 +171,11 @@ var MiGoogle = (function () {
 
   function salir() { var e = estado(); if (e && e.token && window.google && google.accounts) { try { google.accounts.oauth2.revoke(e.token, function () { }); } catch (x) { } } localStorage.removeItem(CLAVE); }
 
-  return { disponible: disponible, activo: activo, tokenVigente: tokenVigente, entrar: entrar, empezar: empezar, leer: leer, guardar: guardar, agregarLog: agregarLog, salir: salir };
-})();
+  function fijarHoja(id) { var e = estado() || {}; e.id = id; guardarEstado(e); }
+  function idHoja() { var e = estado(); return e && e.id; }
+  return { disponible: disponible, activo: activo, tokenVigente: tokenVigente, entrar: entrar, empezar: empezar, leer: leer, guardar: guardar, agregarLog: agregarLog, salir: salir, fijarHoja: fijarHoja, idHoja: idHoja, leerRangos: function (r) { return leer2(estado().id, r); } };
+}
+var MiGoogle = crearMiGoogle('miCartera.google.v1', 'https://www.googleapis.com/auth/drive.file', true);
+/* Camino de respaldo para quien ya tiene su hoja (modo enlace): si el enlace deja de responder,
+ * la persona entra con Google y la app lee/escribe su hoja directamente. Permiso: solo hojas de cálculo. */
+MiGoogle.respaldo = crearMiGoogle('miCartera.respaldo.v1', 'https://www.googleapis.com/auth/spreadsheets', false);
