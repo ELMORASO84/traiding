@@ -77,6 +77,8 @@ main{max-width:980px;margin:0 auto;padding:0 14px;position:relative}
 .chg{font-weight:700;font-size:15px;padding:2px 8px;border-radius:8px}
 .chg.u{color:var(--up);background:var(--okf)}.chg.d{color:var(--down);background:var(--badf)}
 .chartbox{position:relative;margin-top:8px}
+.pro{background:#fff;color:#50535e;border:1px solid #e0e3eb;border-radius:14px;padding:10px 4px 4px 8px;position:relative}
+.pro .tip{background:#fff;color:#131722;border:1px solid #e0e3eb;box-shadow:0 4px 14px rgba(19,23,34,.12)}
 svg.ch{width:100%;display:block;touch-action:pan-y;overflow:visible}
 .tip{position:absolute;top:0;left:0;pointer-events:none;background:var(--navy);color:#fff;font-size:12px;padding:5px 9px;border-radius:8px;white-space:nowrap;opacity:0;transition:opacity .15s;z-index:2;line-height:1.4}
 .per{display:flex;gap:6px;margin-top:8px}
@@ -287,10 +289,10 @@ nav button.on{color:var(--blue);background:var(--infof)}
       <div class="card">
         <h2><span class="ic">📈</span>El mercado</h2>
         <div class="scrollx" id="symChips"></div>
-        <div class="quote"><span class="p" id="qPrice">—</span><span class="chg" id="qChg"></span><span class="soft" id="qLbl"></span></div>
-        <div class="chartbox" id="cbMercado"></div>
-        <div class="per" id="per"></div>
-        <p class="soft">Precios de cierre de Google Finance. Toca o arrastra sobre el gráfico para ver cada día.</p>
+        <div class="quote" style="display:none"><span class="p" id="qPrice">—</span><span class="chg" id="qChg"></span><span class="soft" id="qLbl"></span></div>
+        <div id="cbMercado"></div>
+        <div class="per" id="per" style="display:none"></div>
+        <p class="soft">Gráfico de TradingView. Toca 1M, 3M, 1A o 5A para cambiar el periodo y pasa el dedo por la línea para ver cada día.</p>
       </div>
       <div class="card">
         <h2><span class="ic">🥧</span>Tu reparto</h2>
@@ -463,14 +465,15 @@ function cambioDia(pts){if(!pts||pts.length<2)return null;return pts[pts.length-
 /* ================= Gráficos ================= */
 const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 function e2(et,i,sep){et[i].yt=Math.min(et[i].yt,et[i+1].yt-sep);}
-function grafico(box,sets,o){o=o||{};box.replaceChildren();sets=sets.filter(s=>s.pts&&s.pts.length>1);if(!sets.length){box.append(el('p',{cls:'soft',text:o.vacio||'Sin datos para graficar.'}));return;}
+function grafico(box,sets,o){o=o||{};box.replaceChildren();box.classList.add('pro');sets=sets.filter(s=>s.pts&&s.pts.length>1);
+  if(sets.length===1&&o.tendencia!==false&&!o.nombres){const p=sets[0].pts;sets=[Object.assign({},sets[0],{color:p[p.length-1].v>=p[0].v?'#089981':'#f23645'})];}if(!sets.length){box.append(el('p',{cls:'soft',text:o.vacio||'Sin datos para graficar.'}));return;}
   const w=Math.max(260,box.clientWidth||600),h=o.alto||220,pl=o.nombres?48:6,pr=o.nombres?Math.min(104,w*.27):o.ejeDer===false?6:56,pt=10,pb=22;
   let t0=Infinity,t1=-Infinity,v0=Infinity,v1=-Infinity;sets.forEach(s=>s.pts.forEach(p=>{t0=Math.min(t0,p.t);t1=Math.max(t1,p.t);v0=Math.min(v0,p.v);v1=Math.max(v1,p.v);}));
   [o.meta,...(o.banda||[]),o.ref].forEach(v=>{if(isFinite(v)){v0=Math.min(v0,v);v1=Math.max(v1,v);}});
   const pad=(v1-v0)*.08||Math.abs(v1)*.05||1;v0-=pad;v1+=pad;if(o.min0)v0=Math.max(v0,0);
   const X=t=>pl+(t-t0)/(t1-t0||1)*(w-pl-pr),Y=v=>pt+(h-pt-pb)*(1-(v-v0)/(v1-v0));
   const f=o.fmt||(v=>N(v));let s='';
-  for(let k=0;k<=3;k++){const v=v0+(v1-v0)*k/3;s+='<line x1="'+pl+'" x2="'+(w-pr)+'" y1="'+Y(v)+'" y2="'+Y(v)+'" stroke="currentColor" stroke-opacity=".08"/>';if(o.ejeDer!==false)s+='<text x="'+(o.nombres?pl-6:w-pr+6)+'" y="'+(Y(v)+4)+'"'+(o.nombres?' text-anchor="end"':'')+' font-size="11" fill="currentColor" fill-opacity=".55">'+f(v)+'</text>';}
+  for(let k=0;k<=3;k++){const v=v0+(v1-v0)*k/3;s+='<line x1="'+pl+'" x2="'+(w-pr)+'" y1="'+Y(v)+'" y2="'+Y(v)+'" stroke="currentColor" stroke-opacity=".12" stroke-dasharray="2 4"/>';if(o.ejeDer!==false)s+='<text x="'+(o.nombres?pl-6:w-pr+6)+'" y="'+(Y(v)+4)+'"'+(o.nombres?' text-anchor="end"':'')+' font-size="11" fill="currentColor" fill-opacity=".55">'+f(v)+'</text>';}
   (w-pl-pr<250?[0,1]:[0,.5,1]).forEach(k=>{const t=t0+(t1-t0)*k;s+='<text x="'+X(t)+'" y="'+(h-4)+'" font-size="11" text-anchor="'+(k===0?'start':k===1?'end':'middle')+'" fill="currentColor" fill-opacity=".55">'+fechaCorta(t)+'</text>';});
   if(o.nombres&&v0<0&&v1>0)s+='<line x1="'+pl+'" x2="'+(w-pr)+'" y1="'+Y(0)+'" y2="'+Y(0)+'" stroke="currentColor" stroke-opacity=".45" stroke-width="1.5"/>';
   if(o.banda)s+='<rect x="'+pl+'" width="'+(w-pl-pr)+'" y="'+Y(o.banda[1])+'" height="'+Math.max(1,Y(o.banda[0])-Y(o.banda[1]))+'" fill="var(--up)" fill-opacity=".14"/>';
@@ -478,19 +481,21 @@ function grafico(box,sets,o){o=o||{};box.replaceChildren();sets=sets.filter(s=>s
   if(isFinite(o.ref))s+='<line x1="'+pl+'" x2="'+(w-pr)+'" y1="'+Y(o.ref)+'" y2="'+Y(o.ref)+'" stroke="var(--gold)" stroke-width="2" stroke-dasharray="6 5"/><text x="'+(pl+4)+'" y="'+(Y(o.ref)-6)+'" font-size="12" font-weight="700" fill="var(--gold)">'+(o.refTxt||'')+'</text>';
   sets.forEach((st,i)=>{const d=st.pts.map((p,j)=>(j?'L':'M')+X(p.t).toFixed(1)+' '+Y(p.v).toFixed(1)).join('');
     if(o.area&&sets.length===1)s+='<defs><linearGradient id="ga'+i+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+st.color+'" stop-opacity=".35"/><stop offset="1" stop-color="'+st.color+'" stop-opacity="0"/></linearGradient></defs><path d="'+d+'L'+X(st.pts[st.pts.length-1].t)+' '+(h-pb)+'L'+X(st.pts[0].t)+' '+(h-pb)+'Z" fill="url(#ga'+i+')"/>';
-    s+='<path d="'+d+'" fill="none" stroke="'+st.color+'" stroke-width="'+(sets.length>1?2:2.6)+'" stroke-linejoin="round"'+(st.guion?' stroke-dasharray="7 4"':'')+'/>';});
+    s+='<path d="'+d+'" fill="none" stroke="'+st.color+'" stroke-width="'+(sets.length>1?2:2.4)+'" stroke-linejoin="round"'+(st.guion?' stroke-dasharray="7 4"':'')+'/>';
+    if(!st.guion&&!o.nombres&&o.ejeDer!==false){const u=st.pts[st.pts.length-1],yy=Y(u.v);s+='<line x1="'+pl+'" x2="'+(w-pr)+'" y1="'+yy+'" y2="'+yy+'" stroke="'+st.color+'" stroke-opacity=".55" stroke-dasharray="3 3"/><circle cx="'+X(u.t)+'" cy="'+yy+'" r="3.5" fill="'+st.color+'"><animate attributeName="r" values="3.5;6;3.5" dur="1.6s" repeatCount="indefinite"/></circle>';
+      if(i===0||sets.length<=3){const tx=pegar(f(u.v)),tw=Math.max(pr-4,tx.length*6.6+10),x0=Math.min(w-pr+2,w-tw);s+='<rect x="'+x0+'" y="'+(yy-9)+'" width="'+tw+'" height="18" rx="4" fill="'+st.color+'"/><text x="'+(x0+5)+'" y="'+(yy+4)+'" font-size="11" font-weight="800" fill="#fff">'+esc(tx)+'</text>';}}});
   if(o.nombres){const et=sets.map(st=>{const u=st.pts[st.pts.length-1];return {st,x:X(u.t),y:Y(u.v),yt:Y(u.v)};}).sort((a,b)=>a.y-b.y);const sep=Math.min(15,(h-pt-pb)/et.length);
     et.forEach((e,i)=>{if(i)e.yt=Math.max(e.yt,et[i-1].yt+sep);});const sobra=et[et.length-1].yt-(h-pb);if(sobra>0){et[et.length-1].yt-=sobra;for(let i=et.length-2;i>=0;i--)e2(et,i,sep);}
     et.forEach(e=>{s+='<circle cx="'+e.x+'" cy="'+e.y+'" r="4" fill="'+e.st.color+'" stroke="var(--card)" stroke-width="2"/><line x1="'+(e.x+5)+'" y1="'+e.y+'" x2="'+(e.x+12)+'" y2="'+e.yt+'" stroke="currentColor" stroke-opacity=".3"/><text x="'+(e.x+15)+'" y="'+(e.yt+4)+'" font-size="12" font-weight="700" fill="currentColor">'+esc(e.st.corto||e.st.nombre)+'</text>';});}
-  s+='<line class="cx" x1="0" x2="0" y1="'+pt+'" y2="'+(h-pb)+'" stroke="currentColor" stroke-opacity=".35" stroke-dasharray="4 4" visibility="hidden"/>';
+  s+='<g class="cxg" visibility="hidden"><line class="cx" x1="0" x2="0" y1="'+pt+'" y2="'+(h-pb)+'" stroke="currentColor" stroke-opacity=".5" stroke-dasharray="4 4"/><line class="cy" x1="'+pl+'" x2="'+(w-pr)+'" y1="0" y2="0" stroke="currentColor" stroke-opacity=".35" stroke-dasharray="4 4"/><circle class="cd" r="5" fill="#fff" stroke="'+sets[0].color+'" stroke-width="2.5"/></g>';
   const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('class','ch');svg.setAttribute('viewBox','0 0 '+w+' '+h);svg.setAttribute('height',h);svg.innerHTML=s;
   const tip=el('div',{cls:'tip'});box.append(svg,tip);
   const base=sets[0].pts;
   const mover=e=>{const b=svg.getBoundingClientRect(),px=(e.clientX-b.left)*w/b.width,t=t0+(px-pl)/(w-pl-pr)*(t1-t0);let i=0;for(let j=0;j<base.length;j++)if(Math.abs(base[j].t-t)<Math.abs(base[i].t-t))i=j;
-    const tt=base[i].t,xx=X(tt),cx=svg.querySelector('.cx');cx.setAttribute('x1',xx);cx.setAttribute('x2',xx);cx.setAttribute('visibility','visible');
-    tip.innerHTML='<b>'+fechaCorta(tt)+'</b><br>'+sets.map(st=>(sets.length>1?'<span style="color:'+st.color+'">●</span> '+esc(st.nombre)+': ':'')+pegar((o.fmtTip||f)(valorEn(st.pts,tt)))).join('<br>');
+    const tt=base[i].t,xx=X(tt),cx=svg.querySelector('.cx'),g=svg.querySelector('.cxg'),yv=Y(base[i].v);cx.setAttribute('x1',xx);cx.setAttribute('x2',xx);g.setAttribute('visibility','visible');const cy=svg.querySelector('.cy');cy.setAttribute('y1',yv);cy.setAttribute('y2',yv);const cd=svg.querySelector('.cd');cd.setAttribute('cx',xx);cd.setAttribute('cy',yv);
+    tip.innerHTML='<b>'+fechaCorta(tt)+'</b><br>'+sets.map(st=>(sets.length>1?'<span style="color:'+st.color+'">●</span> '+esc(st.nombre)+': ':'')+pegar((o.fmtTip||f)(valorEn(st.pts,tt)))+(sets.length===1&&st.pts[0].v>0?' <span style="color:'+(valorEn(st.pts,tt)>=st.pts[0].v?'#089981':'#f23645')+'">'+(valorEn(st.pts,tt)>=st.pts[0].v?'▲':'▼')+' '+formatoPct(Math.abs(valorEn(st.pts,tt)/st.pts[0].v-1),1)+'</span>':'')).join('<br>');
     tip.style.opacity=1;tip.style.transform='translate('+Math.max(0,Math.min(b.width-tip.offsetWidth,xx*b.width/w-70))+'px,'+(-10)+'px)';};
-  svg.onpointermove=mover;svg.onpointerdown=mover;svg.onpointerleave=()=>{tip.style.opacity=0;svg.querySelector('.cx').setAttribute('visibility','hidden');};
+  svg.onpointermove=mover;svg.onpointerdown=mover;svg.onpointerleave=()=>{tip.style.opacity=0;svg.querySelector('.cxg').setAttribute('visibility','hidden');};
 }
 function recortar(pts,d){if(!pts||!pts.length)return [];const c=pts[pts.length-1].t-d*86400000;return pts.filter(p=>p.t>=c);}
 function chipsPeriodo(cont,valor,cb){cont.replaceChildren(...[['1M',30],['3M',90],['6M',180],['1A',365]].map(([t,d])=>{const b=el('button',{cls:'chip'+(d===valor?' on':''),text:t});b.onclick=()=>{[...cont.children].forEach(c=>c.classList.toggle('on',c===b));cb(d);};return b;}));}
@@ -567,7 +572,7 @@ function pintarInicio(res){
   if(res.ok){$('coins').replaceChildren(moneda3d('Tu meta',act.map(a=>({s:a.simbolo,v:a.wObj}))),moneda3d('Hoy',act.map(a=>({s:a.simbolo,v:a.wActual}))));
     if(!(res.vTotal>0))$('coins').append(el('p',{cls:'soft',text:'Cuando compres, la moneda "Hoy" mostrará tu reparto real para compararlo con tu meta.'}));}
 }
-function dibujarMercado(){const pts=recortar(series[symSel],dias);if(pts.length<2){$('cbMercado').replaceChildren(el('p',{cls:'soft',text:'Todavía no hay historial de precios.'}));return;}
+function dibujarMercado(){const m0=mercado.find(x=>x.sym===symSel);{const nd=graficoTV(symSel,m0?m0.nombre:nombreDe(symSel));if($('cbMercado').firstChild!==nd)$('cbMercado').replaceChildren(nd);}return;const pts=recortar(series[symSel],dias);if(pts.length<2){$('cbMercado').replaceChildren(el('p',{cls:'soft',text:'Todavía no hay historial de precios.'}));return;}
   const ult=pts[pts.length-1].v,chg=ult/pts[0].v-1,cur=/^CURRENCY:|USDCOP/.test(symSel),m=mercado.find(x=>x.sym===symSel);
   $('qPrice').textContent=pegar((cur?'$ ':'US$ ')+N(ult,cur?0:2));$('qChg').textContent=pegar((chg>=0?'▲ ':'▼ ')+formatoPct(Math.abs(chg),2));$('qChg').className='chg '+(chg>=0?'u':'d');
   $('qLbl').textContent=pegar('en '+(dias>=360?'1 año':dias+' días')+' · '+(m?m.nombre:nombreDe(symSel))+(cur||!resUlt.tasa?'':' · ≈ '+formatoCOP(ult*resUlt.tasa)));
@@ -631,16 +636,12 @@ function pintarActivos(res){
     const k=[el('div',{cls:'asset-h'},[el('div',{cls:'pos-h'},[el('div',{cls:'t'},[avatar(a.simbolo,i),el('div',{},[el('h3',{text:nombreDe(a.simbolo)}),el('div',{cls:'soft',text:a.simbolo+' · '+conPesos(a.precio,a,res.tasa)+(a.fuente==='MANUAL'?' (precio manual)':'')})])])]),el('span',{cls:'tag '+a.estadoFinal,text:NOMBRE[a.estadoFinal]||a.estadoFinal})])];
     if(!res.ok)return el('section',{cls:'card'},k);
     const cb=el('div',{cls:'chartbox'});
+    k.push(el('h3',{text:'Precio del ETF',style:'margin-top:12px;font-size:15px'}),graficoTV(a.simbolo,nombreDe(a.simbolo)),el('p',{cls:'soft',text:'Gráfico de TradingView. Toca 1M, 3M, 1A o 5A y pasa el dedo por la línea para ver cada día.'}));
     if(hc&&a.unidades>0&&hc.peso[a.simbolo]&&hc.peso[a.simbolo].length>1){
       k.push(el('h3',{text:'Tu peso en la cartera vs. tu meta',style:'margin-top:12px;font-size:15px'}),cb);
       setTimeout(()=>grafico(cb,[{nombre:'Peso',color:COLORES[i%COLORES.length],pts:recortar(hc.peso[a.simbolo],180)}],{fmt:v=>formatoPct(v,0),meta:a.wObj,banda:[Math.max(0,a.wObj-a.tolerancia),a.wObj+a.tolerancia],alto:180}),0);
       k.push(el('p',{cls:'soft',text:'Línea verde = tu meta. Franja verde = zona tranquila. Si la línea de color se sale de la franja varios días, la app te avisa.'}));
-    }else if(series[a.simbolo]){
-      k.push(el('h3',{text:'Precio en los últimos 6 meses',style:'margin-top:12px;font-size:15px'}),cb);
-      setTimeout(()=>grafico(cb,[{nombre:'Precio',color:COLORES[i%COLORES.length],pts:recortar(series[a.simbolo],180)}],{area:true,fmt:v=>N(v),fmtTip:v=>conPesos(v,a,res.tasa),alto:170,ref:a.unidades>0&&a.precioPromedio>0?a.precioPromedio:NaN,refTxt:'Tu precio de compra'}),0);
-      if(!(a.unidades>0))k.push(el('p',{cls:'soft',text:'Cuando anotes unidades en Ajustes, aquí verás tu peso en la cartera comparado con tu meta.'}));
-    }else if(!/^BVC:/.test(a.simbolo))k.push(el('div',{cls:'nota',text:'Todavía no hay historial de precios para este activo.'}));
-    if(/^BVC:/.test(a.simbolo))k.push(el('h3',{text:'Precio en el último año',style:'margin-top:12px;font-size:15px'}),graficoTV(a.simbolo),el('p',{cls:'soft',text:'Gráfico de TradingView. Toca 1A o 5A para cambiar el periodo. El precio se actualiza solo cada vez que abres la app.'}));
+    }else if(!(a.unidades>0))k.push(el('p',{cls:'soft',text:'Cuando anotes tu compra, aquí verás tu peso en la cartera comparado con tu meta.'}));
     k.push(vsETF(a,ultimo.activos.find(o=>o.simbolo===a.simbolo)||{},res.tasa,i));
     const lo=clamp(a.wObj-a.tolerancia),hi=clamp(a.wObj+a.tolerancia);
     k.push(el('h3',{text:'¿Cómo va frente a tu meta?',style:'margin-top:14px;font-size:15px'}),
@@ -755,10 +756,11 @@ function pintarResPasado(){const out=$('pasadoRes');if(!out)return;const lista=m
     el('p',{cls:'soft',text:'Ojo: la app no adivina precios; solo reparte con reglas fijas. Que haya funcionado en el pasado no garantiza que funcione igual en el futuro, y en la bolsa se puede perder plata.'})].filter(Boolean));
   setTimeout(()=>grafico(cb,sets,{fmt:v=>Math.abs(v)>=1e6?'$ '+N(v/1e6,1)+' M':formatoCOP(v),fmtTip:v=>formatoCOP(v),alto:220,min0:true}),0);}
 const tvNodos={};
-function graficoTV(sym){const k='BVC:'+corto(sym);if(tvNodos[k])return tvNodos[k];
+function tvSimbolo(sym){sym=String(sym);if(/^CURRENCY:/.test(sym))return 'FX_IDC:'+sym.split(':')[1];if(/^NYSEARCA:/.test(sym))return 'AMEX:'+corto(sym);if(/^(NASDAQ|NYSE|BVC|AMEX):/.test(sym))return sym;if(sym==='USDCOP')return 'FX_IDC:USDCOP';return sym.includes(':')?sym:'AMEX:'+sym;}
+function graficoTV(sym,nombre){const k=tvSimbolo(sym);if(tvNodos[k])return tvNodos[k];
   const box=el('div',{cls:'tradingview-widget-container',style:'min-height:400px;border-radius:14px;overflow:hidden;margin-top:6px'},[el('div',{cls:'tradingview-widget-container__widget'})]);
   const sc=document.createElement('script');sc.src='https://s3.tradingview.com/external-embedding/embed-widget-symbol-overview.js';sc.async=true;
-  sc.textContent=JSON.stringify({symbols:[[corto(sym),k+'|12M']],chartOnly:false,width:'100%',height:400,locale:'es',colorTheme:'light',autosize:false,showVolume:false,chartType:'area',dateRanges:['12m|1D','60m|1W'],lineColor:'#0e9f8e',topColor:'rgba(14,159,142,.25)',bottomColor:'rgba(14,159,142,0)'});
+  sc.textContent=JSON.stringify({symbols:[[nombre||corto(sym),k+'|12M']],chartOnly:false,width:'100%',height:400,locale:'es',colorTheme:'light',autosize:false,showVolume:false,chartType:'area',dateRanges:['1m|30','3m|60','12m|1D','60m|1W'],lineColor:'#089981',topColor:'rgba(8,153,129,.28)',bottomColor:'rgba(8,153,129,0)',fontColor:'#50535e',gridLineColor:'rgba(42,46,57,.06)',hideMarketStatus:true});
   box.append(sc);tvNodos[k]=box;return box;}
 function pintarPlan(res){
   const cont=$('plan'),p=ultimo.params;cont.replaceChildren(el('h2',{cls:'vt',text:'Tu plan del mes'}));if(avisoCompra){cont.append(el('p',{cls:'calc',text:avisoCompra}));avisoCompra=null;}
@@ -1088,7 +1090,7 @@ function pintar(res,log,fecha,brokers){
   irA(vistaActual);mezcla=null;pintarMezcla();pintarPasado();fijarMonto(leerTexto(montoIn.value)||ultimo.params.aporteMensualCOP||200000);
 }
 function redibujar(){if(!resUlt)return;if(vistaActual==='inicio'){dibujarMercado();dibujarComp();}if(vistaActual==='activos')pintarActivos(resUlt);}
-let rzT=null;new ResizeObserver(()=>{clearTimeout(rzT);rzT=setTimeout(redibujar,150);}).observe(document.querySelector('main'));
+let rzT=null,anchoAnt=0;new ResizeObserver(en=>{const w=Math.round(en[0].contentRect.width);if(Math.abs(w-anchoAnt)<8)return;anchoAnt=w;clearTimeout(rzT);rzT=setTimeout(redibujar,150);}).observe(document.querySelector('main'));
 
 async function sha(t){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');}
 async function registrarDia(res,e,log){
@@ -1186,8 +1188,8 @@ if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
 
 /* ================= Versión =================
    Al publicar: cambiar VERSION_APP, version.json y CACHE en sw.js a la vez. */
-const VERSION_APP='1.9.1',FECHA_VERSION='23 dic 2026';
-const CAMBIOS=['Plan: cada compra anotada queda marcada "✅ Comprado (real)"; lo simulado lleva la etiqueta SIMULACIÓN.','Simular: nuevo "¿Y si hubiera empezado antes?", con precios reales del pasado, comisiones, peor caída y comparación con el S&P 500.','Activos: nuevo "Tu inversión vs. el ETF": compara tu ganancia con cómo le fue al ETF en 1, 3, 6 y 12 meses.','Activos: ICOLCAP ya tiene gráfico del último año y de 5 años (de TradingView).','Plan: botón "✅ Ya lo compré" en cada compra. Anota tus unidades y precio, y la app los guarda en Ajustes con tu precio promedio.','El precio de ICOLCAP se actualiza solo cada vez que abres la app.','Tu reparto sugerido muestra las unidades que comprarías de cada ETF.','Al usar el reparto sugerido, quedan en Ajustes tus metas, tu perfil y el aporte del mes.'];
+const VERSION_APP='1.10.0',FECHA_VERSION='23 dic 2026';
+const CAMBIOS=['Gráficas estilo bolsa como la de ICOLCAP: cada ETF y el mercado con TradingView (1M, 3M, 1A, 5A); tus gráficas en el mismo estilo, verde si sube y rojo si baja.','Plan: cada compra anotada queda marcada "✅ Comprado (real)"; lo simulado lleva la etiqueta SIMULACIÓN.','Simular: nuevo "¿Y si hubiera empezado antes?", con precios reales del pasado, comisiones, peor caída y comparación con el S&P 500.','Activos: nuevo "Tu inversión vs. el ETF": compara tu ganancia con cómo le fue al ETF en 1, 3, 6 y 12 meses.','Activos: ICOLCAP ya tiene gráfico del último año y de 5 años (de TradingView).','Plan: botón "✅ Ya lo compré" en cada compra. Anota tus unidades y precio, y la app los guarda en Ajustes con tu precio promedio.','El precio de ICOLCAP se actualiza solo cada vez que abres la app.','Tu reparto sugerido muestra las unidades que comprarías de cada ETF.','Al usar el reparto sugerido, quedan en Ajustes tus metas, tu perfil y el aporte del mes.'];
 $('verTop').textContent='v'+VERSION_APP;$('verMas').textContent='Versión '+VERSION_APP+' · '+FECHA_VERSION;
 $('verCambios').replaceChildren(...CAMBIOS.map(t=>el('li',{text:t})));
 async function buscarVersion(){const e=$('verEstado');e.textContent='Revisando…';
